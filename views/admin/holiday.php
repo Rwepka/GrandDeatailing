@@ -211,7 +211,7 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
         <span>Осталось: <?= e((string) ($counts['cert_remaining'] ?? 0)) ?></span>
     </div>
     <p class="holiday-hint">Количество экземпляров задаёт администратор. Остаток уменьшается только при выдаче подарка.</p>
-    <p><button type="button" class="btn btn-accent" data-certificate-modal-open>Добавить</button></p>
+    <div class="holiday-certificate-actions"><button type="button" class="btn btn-accent" data-certificate-modal-open>Добавить</button></div>
     <?php if ($certificates === []): ?>
         <p>Сертификатов пока нет.</p>
     <?php else: ?>

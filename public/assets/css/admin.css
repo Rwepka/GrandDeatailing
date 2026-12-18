@@ -506,6 +506,7 @@
 .badge-pending { background: #e0e7ff; color: #3730a3; }
 .badge-service_done { background: #dbeafe; color: #1d4ed8; }
 .badge-gift_received { background: #dcfce7; color: #15803d; }
+.holiday-certificate-actions { margin: 0 0 18px; }
 #certificate-modal .modal { max-width: 440px; }
 @media (max-width: 700px) {
     .holiday-settings-grid { grid-template-columns: 1fr; }
