@@ -140,3 +140,7 @@ if ($faqs !== []) {
 
 </script>
 <?php endif; ?>
+
+<?php if (!empty($holidayPromo)): ?>
+    <?php require BASE_PATH . '/views/partials/holiday-modal.php'; ?>
+<?php endif; ?>

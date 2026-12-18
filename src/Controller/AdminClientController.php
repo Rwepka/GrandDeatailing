@@ -7,6 +7,7 @@ use App\Core\Database;
 use App\Core\View;
 use App\Model\AuditLog;
 use App\Model\User;
+use App\Service\HolidayPromoService;
 
 class AdminClientController
 {
@@ -51,6 +52,11 @@ class AdminClientController
         if ($user !== null && (int) $user['role_id'] === $clientRoleId) {
             User::setVerified($id);
             AuditLog::record('client.verify', 'client', $id);
+            try {
+                HolidayPromoService::syncByUser($id);
+            } catch (\Throwable $e) {
+                error_log('Holiday sync after client verify failed: ' . $e->getMessage());
+            }
             setFlash('Клиент подтверждён.');
         }
 

@@ -36,6 +36,7 @@ php scripts/build-release.php /path/to/release
 ```text
 007_service_content.sql
 008_faqs.sql
+009_holiday_promo.sql
 ```
 
 Применять по порядку, **до заливки файлов**. В phpMyAdmin: выбрать БД → вкладка SQL → вставить содержимое файла → выполнить. Через SSH:
@@ -43,6 +44,7 @@ php scripts/build-release.php /path/to/release
 ```bash
 mysql -u <user> -p <db> < database/migrations/007_service_content.sql
 mysql -u <user> -p <db> < database/migrations/008_faqs.sql
+mysql -u <user> -p <db> < database/migrations/009_holiday_promo.sql
 ```
 
 Проверка:

@@ -11,7 +11,7 @@
    - `app.debug` = `false`;
    - корректны доступы к боевой БД.
    На сервере можно взять за основу `config/config.production.example.php`.
-2. **Сначала примените миграции** `007_service_content.sql` и `008_faqs.sql` (иначе новые поля/таблица ещё не существуют). Для чистой БД — `database/schema.sql` и миграции `001`–`008`.
+2. **Сначала примените миграции** `007_service_content.sql`, `008_faqs.sql` и `009_holiday_promo.sql` (иначе новые поля/таблица ещё не существуют). Для чистой БД — `database/schema.sql` и миграции `001`–`009`.
 3. Сделайте бэкап файлов и базы (phpMyAdmin → экспорт).
 4. Не перезаписывайте на сервере:
    - `config/config.php`;
@@ -42,6 +42,7 @@ public/assets/fonts/inter-latin.woff2
 public/assets/js/main.js
 database/migrations/007_service_content.sql
 database/migrations/008_faqs.sql
+database/migrations/009_holiday_promo.sql
 src/Controller/AdminController.php
 src/Controller/AdminFaqController.php
 src/Controller/AdminSettingsController.php
@@ -171,4 +172,4 @@ php scripts/indexnow.php             # отправить в Яндекс и Bin
 
 - Вернуть предыдущую версию файлов из бэкапа/git.
 - Восстановить БД при необходимости.
-- Примените миграции `007_service_content.sql` и `008_faqs.sql` до или сразу после выкладки файлов. После этого заполните описания услуг и FAQ в админке.
+- Примените миграции `007_service_content.sql`, `008_faqs.sql` и `009_holiday_promo.sql` до или сразу после выкладки файлов. После этого заполните описания услуг и FAQ в админке.

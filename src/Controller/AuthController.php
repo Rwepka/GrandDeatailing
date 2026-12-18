@@ -8,6 +8,7 @@ use App\Core\View;
 use App\Model\LoginAttempt;
 use App\Model\User;
 use App\Model\RateLimit;
+use App\Service\HolidayPromoService;
 
 class AuthController
 {
@@ -143,6 +144,13 @@ class AuthController
 
         RateLimit::record($ip);
         login($userId);
+
+        try {
+            HolidayPromoService::linkByPhone($userId, $phone);
+        } catch (\Throwable $e) {
+            error_log('Holiday link after register failed: ' . $e->getMessage());
+        }
+
         redirect('/cabinet');
     }
 
@@ -249,6 +257,12 @@ class AuthController
         }
 
         login((int) $user['id']);
+
+        try {
+            HolidayPromoService::linkByPhone((int) $user['id'], (string) ($user['phone'] ?? ''));
+        } catch (\Throwable $e) {
+            error_log('Holiday link after login failed: ' . $e->getMessage());
+        }
 
         // Временный пароль — принудительная смена при первом входе.
         if (!empty($user['must_change_password'])) {

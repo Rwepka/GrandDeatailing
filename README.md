@@ -6,7 +6,7 @@
 
 **Архитектура:** единая точка входа `public/index.php` (фронт-контроллер) → `src/Core/Router` → контроллер (`src/Controller`) → модель (`src/Model`) → представление (`views`).
 
-**Документация:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — архитектура и стандарты; [TZ.md](TZ.md) — техническое задание; [docs/QA-REPORT.md](docs/QA-REPORT.md) — проверки; [docs/SEO-DEPLOY.md](docs/SEO-DEPLOY.md) — выкладка и индексация.
+**Документация:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — архитектура и стандарты; [docs/TZ-NEWYEAR-PROMO.md](docs/TZ-NEWYEAR-PROMO.md) — ТЗ новогодней акции; [docs/QA-REPORT.md](docs/QA-REPORT.md) — проверки; [docs/SEO-DEPLOY.md](docs/SEO-DEPLOY.md) — выкладка и индексация.
 
 ---
 
@@ -94,6 +94,7 @@ mysql -u <user> -p <db> < database/migrations/005_audit_log.sql
 mysql -u <user> -p <db> < database/migrations/006_booking_master.sql
 mysql -u <user> -p <db> < database/migrations/007_service_content.sql
 mysql -u <user> -p <db> < database/migrations/008_faqs.sql
+mysql -u <user> -p <db> < database/migrations/009_holiday_promo.sql
 ```
 
 Все миграции идемпотентны (повторный запуск безопасен).
@@ -177,7 +178,7 @@ site/
 │   └── Model/              # User, Booking, Service, ServicePrice, LoginAttempt, AuditLog, Setting, …
 ├── views/                  # layout, admin, cabinet, публичные страницы
 ├── config/                 # config.php (не коммитится) + config.example.php + production-шаблон
-├── database/               # schema.sql, seed.sql, migrations/001–008
+├── database/               # schema.sql, seed.sql, migrations/001–009
 ├── scripts/                # preflight.php, build-release.php, IndexNow, cleanup cron
 ├── storage/                # sessions/, uploads/ (вне веб-корня)
 ├── router.php              # router для встроенного сервера PHP (php -S)

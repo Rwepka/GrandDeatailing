@@ -1,0 +1,119 @@
+﻿
+/* Новогодняя акция: публичное окно, конверт и сертификат */
+.holiday-modal[hidden] { display: none; }
+.holiday-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+}
+.holiday-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(1, 1, 1, 0.68);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+}
+.holiday-modal-dialog {
+    position: relative;
+    width: min(520px, 100%);
+    max-height: calc(100vh - 40px);
+    overflow: auto;
+    padding: 34px 30px 28px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 20px;
+    background: linear-gradient(145deg, #1f2330 0%, #252633 62%, #2d2a33 100%);
+    color: #f1f5f9;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+.holiday-modal-dialog h2 { color: #fff; margin: 0 34px 14px 0; }
+.holiday-modal-text { color: #dbe2ea; line-height: 1.6; }
+.holiday-modal-min { margin: 18px 0 22px; color: #cbd5e1; }
+.holiday-modal-min strong { color: #fff; }
+.holiday-modal-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.holiday-modal-x {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 50%;
+    background: rgba(1, 1, 1, 0.25);
+    color: #fff;
+    font-size: 25px;
+    line-height: 1;
+    cursor: pointer;
+}
+.holiday-modal-x:hover { background: rgba(255, 255, 255, 0.12); }
+.holiday-modal-snow { position: absolute; top: 12px; right: 62px; color: #b91c1c; font-size: 30px; line-height: 1; pointer-events: none; }
+body.holiday-modal-open { overflow: hidden; }
+
+.holiday-booking-message { max-width: 680px; margin: 18px auto; }
+
+.gift-panel {
+    color: #f1f5f9;
+    padding: 8px 0 16px;
+}
+.gift-panel h2 { color: #fff; margin-bottom: 10px; }
+.gift-panel p { color: #cbd5e1; }
+.gift-envelope {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: min(420px, 100%);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    transition: transform 180ms ease, filter 180ms ease;
+}
+.gift-envelope:hover { transform: translateY(-4px); filter: brightness(1.08); }
+.gift-envelope:focus-visible { outline: 3px solid #93c5fd; outline-offset: 8px; border-radius: 18px; }
+.gift-envelope.is-closed { cursor: default; }
+.gift-envelope.is-closed:hover { transform: none; filter: none; }
+.gift-envelope__svg { display: block; width: 100%; height: auto; }
+.gift-next { margin-top: 18px; }
+
+.holiday-certificate {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: min(520px, 100%);
+    min-height: 280px;
+    padding: 26px 28px 22px;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    border-radius: 18px;
+    background:
+        radial-gradient(circle at 85% 12%, rgba(185, 28, 28, 0.22), transparent 32%),
+        radial-gradient(circle at 10% 90%, rgba(22, 163, 74, 0.2), transparent 35%),
+        #1f2330;
+    color: #f1f5f9;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+}
+.holiday-certificate__top { font-size: 13px; letter-spacing: 0.18em; color: #cbd5e1; }
+.holiday-certificate__amount {
+    align-self: center;
+    font-size: clamp(42px, 9vw, 76px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    color: #fff;
+    text-align: center;
+}
+.holiday-certificate__bottom {
+    display: flex;
+    justify-content: space-between;
+    gap: 18px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #cbd5e1;
+}
+.holiday-certificate__bottom span:last-child { text-align: right; }
+@media (max-width: 520px) {
+    .holiday-modal-dialog { padding: 30px 20px 22px; }
+    .holiday-certificate { min-height: 230px; padding: 20px; }
+    .holiday-certificate__bottom { font-size: 11px; }
+}

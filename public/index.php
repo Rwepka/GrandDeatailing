@@ -32,6 +32,7 @@ use App\Controller\AdminClientController;
 use App\Controller\AdminSettingsController;
 use App\Controller\AdminAuditController;
 use App\Controller\AdminFaqController;
+use App\Controller\AdminHolidayController;
 
 $router = new Router();
 
@@ -69,6 +70,8 @@ $router->post('/cabinet/security/email', [CabinetController::class, 'updateEmail
 $router->post('/cabinet/security/password', [CabinetController::class, 'updatePassword']);
 $router->get('/cabinet/security/password-change', [CabinetController::class, 'forcePasswordChangeForm']);
 $router->post('/cabinet/security/password-change', [CabinetController::class, 'forcePasswordChange']);
+$router->get('/cabinet/gifts', [CabinetController::class, 'gifts']);
+$router->post('/cabinet/gifts/{id}/open', [CabinetController::class, 'openGift']);
 
 // --- Админ-панель (только для администратора) ---
 $router->get('/admin', [AdminController::class, 'dashboard']);
@@ -107,6 +110,10 @@ $router->post('/admin/clients/{id}/verify', [AdminClientController::class, 'veri
 $router->get('/admin/settings', [AdminSettingsController::class, 'index']);
 $router->post('/admin/settings', [AdminSettingsController::class, 'store']);
 $router->get('/admin/faqs', [AdminFaqController::class, 'index']);
+$router->post('/admin/holiday/settings', [AdminHolidayController::class, 'saveSettings']);
+$router->post('/admin/holiday/participants/{id}/confirm', [AdminHolidayController::class, 'confirmParticipant']);
+$router->post('/admin/holiday/certificates', [AdminHolidayController::class, 'addCertificate']);
+$router->get('/admin/holiday', [AdminHolidayController::class, 'index']);
 $router->get('/admin/faqs/create', [AdminFaqController::class, 'create']);
 $router->post('/admin/faqs', [AdminFaqController::class, 'store']);
 $router->get('/admin/faqs/{id}/edit', [AdminFaqController::class, 'edit']);

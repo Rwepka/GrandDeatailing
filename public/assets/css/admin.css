@@ -451,3 +451,51 @@
 }
 .faq-table td.actions { max-width: none; width: 340px; white-space: nowrap; }
 .faq-table td.actions .inline-form { margin-bottom: 0; }
+
+/* Новогодняя акция в админке */
+.holiday-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 24px;
+}
+.holiday-tabs .btn { min-height: 38px; padding: 8px 14px; }
+.holiday-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+}
+.holiday-hint { color: #cbd5e1; margin: 0 0 18px; }
+.holiday-counter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    align-items: baseline;
+    margin: 0 0 18px;
+    color: #cbd5e1;
+}
+.holiday-counter strong { color: #fff; font-size: 18px; }
+.holiday-registered-list {
+    margin: 0;
+    padding-left: 24px;
+    color: #e5e7eb;
+}
+.holiday-registered-list li {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #3a4150;
+}
+.holiday-registered-list li > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.holiday-temp-password { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.holiday-temp-password code { background: #252633; padding: 3px 8px; border-radius: 5px; color: #fff; }
+.holiday-temp-password small { width: 100%; color: #cbd5e1; }
+.badge-pending { background: #e0e7ff; color: #3730a3; }
+.badge-service_done { background: #dbeafe; color: #1d4ed8; }
+.badge-gift_received { background: #dcfce7; color: #15803d; }
+#certificate-modal .modal { max-width: 440px; }
+@media (max-width: 700px) {
+    .holiday-settings-grid { grid-template-columns: 1fr; }
+    .holiday-registered-list li { grid-template-columns: 1fr; }
+}

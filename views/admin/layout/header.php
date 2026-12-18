@@ -50,6 +50,10 @@ $current = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/';
                     <svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2"/></svg>
                     <span class="admin-nav-label">Клиенты</span>
                 </a>
+                <a href="<?= e(url('/admin/holiday')) ?>"<?= nav_attrs(str_starts_with($current, '/admin/holiday')) ?>>
+                    <svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 7 8h3l-4 6h4l-5 6h15l-5-6h4l-4-6h3z"/><path d="M12 20v3"/></svg>
+                    <span class="admin-nav-label">Новогодняя акция</span>
+                </a>
                 <a href="<?= e(url('/admin/masters')) ?>"<?= nav_attrs(str_starts_with($current, '/admin/masters')) ?>>
                     <svg class="admin-nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="3"/><path d="M4 20a6 6 0 0 1 12 0"/><path d="m16 17 2 2 4-4"/></svg>
                     <span class="admin-nav-label">Мастера</span>

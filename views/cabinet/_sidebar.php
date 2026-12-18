@@ -6,6 +6,7 @@ $items = [
     'cars'     => ['Мои автомобили', '/cabinet/cars'],
     'profile'  => ['Профиль и скидки', '/cabinet/profile'],
     'security' => ['Безопасность', '/cabinet/security'],
+    'gifts'    => ['Мои подарки', '/cabinet/gifts'],
 ];
 ?>
 <aside class="cabinet-sidebar">

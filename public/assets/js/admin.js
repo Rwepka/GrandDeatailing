@@ -242,3 +242,60 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+// Новогодняя акция: модальное окно добавления сертификата.
+document.addEventListener('DOMContentLoaded', () => {
+    const certModal = document.getElementById('certificate-modal');
+    if (certModal) {
+        const certDialog = certModal.querySelector('.modal');
+        let lastFocus = null;
+        const openCert = (trigger) => {
+            lastFocus = trigger || document.activeElement;
+            certModal.hidden = false;
+            if (certDialog) {
+                certDialog.setAttribute('tabindex', '-1');
+                certDialog.focus();
+            }
+        };
+        const closeCert = () => {
+            certModal.hidden = true;
+            if (lastFocus && typeof lastFocus.focus === 'function') {
+                lastFocus.focus();
+            }
+        };
+        document.querySelectorAll('[data-certificate-modal-open]').forEach((btn) => {
+            btn.addEventListener('click', () => openCert(btn));
+        });
+        certModal.querySelectorAll('[data-certificate-modal-close]').forEach((btn) => {
+            btn.addEventListener('click', closeCert);
+        });
+        certModal.addEventListener('click', (e) => {
+            if (e.target === certModal) {
+                closeCert();
+            }
+        });
+        certModal.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                closeCert();
+            }
+        });
+    }
+
+    const copyBtn = document.querySelector('[data-copy-temp-password]');
+    if (copyBtn) {
+        copyBtn.addEventListener('click', () => {
+            const code = copyBtn.closest('.holiday-temp-password')?.querySelector('code');
+            if (!code) {
+                return;
+            }
+            const text = code.textContent || '';
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    copyBtn.textContent = 'Скопировано';
+                    window.setTimeout(() => { copyBtn.textContent = 'Скопировать'; }, 1500);
+                }).catch(() => {});
+            }
+        });
+    }
+});

@@ -7,6 +7,7 @@ use App\Core\View;
 use App\Model\Faq;
 use App\Model\Service;
 use App\Model\ServicePrice;
+use App\Service\HolidayPromoService;
 
 class HomeController
 {
@@ -40,6 +41,7 @@ class HomeController
             'calculatorServices' => $activeServices,
             'servicePrices' => $servicePrices,
             'faqs' => Faq::active(),
+            'holidayPromo' => HolidayPromoService::publicBlockData(),
         ]);
     }
 }

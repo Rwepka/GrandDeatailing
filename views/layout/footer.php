@@ -43,6 +43,7 @@ $footerHours = (string) setting('work_hours', 'Ежедневно с 10:00 до 
         </div>
     </div>
 </footer>
+<script src="<?= e(asset('js/holiday.js')) ?>"></script>
 <script src="<?= e(asset('js/main.js')) ?>"></script>
 </body>
 </html>

@@ -100,6 +100,7 @@ $noindex = str_starts_with($current, '/cabinet')
     }
     </script>
     <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset('css/holiday.css')) ?>">
 </head>
 <body>
 <a class="skip-link" href="#main">Перейти к содержимому</a>

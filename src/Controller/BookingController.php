@@ -10,6 +10,7 @@ use App\Model\BookingItem;
 use App\Model\RateLimit;
 use App\Model\Service;
 use App\Model\ServicePrice;
+use App\Service\HolidayPromoService;
 
 class BookingController
 {
@@ -288,12 +289,30 @@ class BookingController
         }
 
         RateLimit::record($ip);
+
+        try {
+            $holidayResult = HolidayPromoService::maybeEnroll($bookingId);
+            if ($holidayResult === 'new') {
+                $_SESSION['holiday_booking_message'] = 'Спасибо за участие, вы получите свой подарок после оказания услуги!';
+            } elseif ($holidayResult === 'existing') {
+                $_SESSION['holiday_booking_message'] = 'Вы уже участвуете в акции. Подарок доступен в личном кабинете.';
+            }
+        } catch (\Throwable $e) {
+            error_log('Holiday enrollment failed: ' . $e->getMessage());
+        }
+
         redirect('/booking/success');
     }
 
     public function success(): void
     {
-        View::render('booking_success', ['title' => 'Заявка отправлена']);
+        $holidayMessage = $_SESSION['holiday_booking_message'] ?? null;
+        unset($_SESSION['holiday_booking_message']);
+
+        View::render('booking_success', [
+            'title' => 'Заявка отправлена',
+            'holidayMessage' => $holidayMessage,
+        ]);
     }
 
     /**

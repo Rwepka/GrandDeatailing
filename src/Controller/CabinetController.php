@@ -9,6 +9,7 @@ use App\Model\Booking;
 use App\Model\Car;
 use App\Model\Review;
 use App\Model\User;
+use App\Service\HolidayPromoService;
 
 class CabinetController
 {
@@ -288,6 +289,41 @@ class CabinetController
 
         setFlash('Пароль изменён.');
         redirect('/cabinet/security');
+    }
+
+    public function gifts(): void
+    {
+        requireAuth();
+        $user = auth();
+        $gift = HolidayPromoService::giftForUser((int) $user['id']);
+
+        View::render('gifts', [
+            'title' => 'Мои подарки',
+            'gift' => $gift,
+            'promo' => HolidayPromoService::settings(),
+            'flash' => flash(),
+        ]);
+    }
+
+    public function openGift(int $id): void
+    {
+        requireAuth();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            redirect('/cabinet/gifts');
+        }
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            http_response_code(419);
+            redirect('/cabinet/gifts');
+        }
+
+        $result = HolidayPromoService::claimGift($id, (int) auth()['id']);
+        if (!empty($result['ok'])) {
+            setFlash('Подарок получен.');
+        } else {
+            setFlash((string) ($result['error'] ?? 'Не удалось получить подарок.'));
+        }
+        redirect('/cabinet/gifts');
     }
 
     public function forcePasswordChangeForm(): void

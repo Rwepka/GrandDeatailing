@@ -11,6 +11,7 @@ use App\Model\BookingItem;
 use App\Model\Service;
 use App\Model\ServicePrice;
 use App\Model\User;
+use App\Service\HolidayPromoService;
 
 class AdminController
 {
@@ -348,6 +349,12 @@ class AdminController
             return;
         }
 
+        try {
+            HolidayPromoService::maybeEnroll($bookingId);
+        } catch (\Throwable $e) {
+            error_log('Holiday enrollment failed (admin): ' . $e->getMessage());
+        }
+
         setFlash('Заявка создана.');
         redirect('/admin/bookings');
     }
@@ -402,6 +409,12 @@ class AdminController
             $meta .= ', cost=' . $cost;
         }
         AuditLog::record('booking.status', 'booking', $id, $meta);
+
+        try {
+            HolidayPromoService::syncByBooking($id);
+        } catch (\Throwable $e) {
+            error_log('Holiday status sync failed: ' . $e->getMessage());
+        }
 
         redirect('/admin/bookings');
     }
@@ -470,6 +483,12 @@ class AdminController
         Booking::linkUser($id, $userId);
         AuditLog::record('client.create', 'client', $userId, 'booking=' . $id);
 
+        try {
+            HolidayPromoService::linkByPhone($userId, $phone);
+        } catch (\Throwable $e) {
+            error_log('Holiday link after client create failed: ' . $e->getMessage());
+        }
+
         setFlash('Клиент создан: ' . $phone . '. Временный пароль: ' . $password . ' (сообщите клиенту).');
         redirect('/admin/bookings');
     }
@@ -505,6 +524,13 @@ class AdminController
 
         Booking::linkUser($id, (int) $account['id']);
         AuditLog::record('booking.link', 'booking', $id, 'user_id=' . (int) $account['id']);
+
+        try {
+            HolidayPromoService::linkByPhone((int) $account['id'], $phone);
+        } catch (\Throwable $e) {
+            error_log('Holiday link after booking link failed: ' . $e->getMessage());
+        }
+
         setFlash('Заявка привязана к аккаунту «' . $account['name'] . '».');
         redirect('/admin/bookings');
     }

@@ -1,0 +1,226 @@
+<?php
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Core\View;
+use App\Model\AuditLog;
+use App\Model\HolidayCertificate;
+use App\Model\HolidayParticipant;
+use App\Model\HolidaySetting;
+use App\Service\HolidayPromoService;
+
+class AdminHolidayController
+{
+    private const TABS = ['settings', 'participants', 'registered', 'certificates'];
+
+    public function index(): void
+    {
+        requireAdmin();
+        $tab = (string) ($_GET['tab'] ?? 'settings');
+        if (!in_array($tab, self::TABS, true)) {
+            $tab = 'settings';
+        }
+        $this->render($tab);
+    }
+
+    public function saveSettings(): void
+    {
+        requireAdmin();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            redirect('/admin/holiday?tab=settings');
+        }
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            http_response_code(419);
+            redirect('/admin/holiday?tab=settings');
+        }
+
+        $old = [
+            'is_active' => isset($_POST['is_active']) ? 1 : 0,
+            'title' => trim((string) ($_POST['title'] ?? '')),
+            'text' => trim((string) ($_POST['text'] ?? '')),
+            'min_amount' => trim((string) ($_POST['min_amount'] ?? '0')),
+            'participant_limit' => trim((string) ($_POST['participant_limit'] ?? '50')),
+            'starts_at' => trim((string) ($_POST['starts_at'] ?? '')),
+            'ends_at' => trim((string) ($_POST['ends_at'] ?? '')),
+        ];
+
+        $errors = [];
+        if ($old['title'] === '') {
+            $errors[] = 'Укажите заголовок акции.';
+        } elseif (mb_strlen($old['title']) > 255) {
+            $errors[] = 'Заголовок не должен быть длиннее 255 символов.';
+        }
+        if (mb_strlen($old['text']) > 10000) {
+            $errors[] = 'Текст акции слишком длинный (максимум 10 000 символов).';
+        }
+
+        $minRaw = str_replace(',', '.', $old['min_amount']);
+        $minAmount = $minRaw === '' ? 0.0 : filter_var($minRaw, FILTER_VALIDATE_FLOAT);
+        if ($minAmount === false || $minAmount < 0) {
+            $errors[] = 'Минимальная сумма должна быть числом не меньше 0.';
+            $minAmount = 0.0;
+        }
+
+        $limit = filter_var($old['participant_limit'], FILTER_VALIDATE_INT);
+        if ($limit === false || $limit < 1) {
+            $errors[] = 'Лимит участников должен быть целым числом больше 0.';
+            $limit = 50;
+        } elseif ($limit < HolidayParticipant::countConfirmed()) {
+            $errors[] = 'Лимит не может быть меньше числа уже подтверждённых участников.';
+        }
+
+        $parseDate = static function (string $value, string $label, array &$errors): ?string {
+            if ($value === '') {
+                return null;
+            }
+            $date = \DateTime::createFromFormat('Y-m-d', $value);
+            $dateErrors = \DateTime::getLastErrors();
+            $clean = $dateErrors === false || ($dateErrors['warning_count'] === 0 && $dateErrors['error_count'] === 0);
+            if ($date === false || !$clean || $date->format('Y-m-d') !== $value) {
+                $errors[] = $label . ' должна быть в формате ГГГГ-ММ-ДД.';
+                return null;
+            }
+            return $value;
+        };
+        $startsAt = $parseDate($old['starts_at'], 'Дата начала', $errors);
+        $endsAt = $parseDate($old['ends_at'], 'Дата окончания', $errors);
+
+        if ($startsAt !== null && $endsAt !== null && $startsAt > $endsAt) {
+            $errors[] = 'Дата окончания не может быть раньше даты начала.';
+        }
+
+        if ($old['is_active'] === 1) {
+            if ($startsAt === null || $endsAt === null) {
+                $errors[] = 'Для включения акции укажите даты начала и окончания.';
+            }
+            if ($old['title'] === '' || $old['text'] === '') {
+                $errors[] = 'Для включения акции заполните заголовок и текст.';
+            }
+            if (HolidayCertificate::remainingTotal() <= 0) {
+                $errors[] = 'Для включения акции добавьте хотя бы один доступный сертификат.';
+            }
+        }
+
+        if ($errors !== []) {
+            $_SESSION['holiday_errors'] = $errors;
+            $_SESSION['holiday_old'] = $old;
+            redirect('/admin/holiday?tab=settings');
+        }
+
+        HolidaySetting::save([
+            'is_active' => $old['is_active'],
+            'title' => $old['title'],
+            'text' => $old['text'],
+            'min_amount' => (float) $minAmount,
+            'participant_limit' => (int) $limit,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+        ]);
+
+        AuditLog::record('holiday.settings.save', 'holiday_settings', 1, 'active=' . $old['is_active']);
+        setFlash('Настройки акции сохранены.');
+        redirect('/admin/holiday?tab=settings');
+    }
+
+    public function confirmParticipant(int $id): void
+    {
+        requireAdmin();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            redirect('/admin/holiday?tab=participants');
+        }
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            http_response_code(419);
+            redirect('/admin/holiday?tab=participants');
+        }
+
+        $result = HolidayPromoService::confirmParticipant($id);
+        if (!empty($result['ok'])) {
+            setFlash('Клиент подтверждён.');
+            if (!empty($result['password'])) {
+                $_SESSION['holiday_temp_password'] = [
+                    'phone' => (string) ($result['phone'] ?? ''),
+                    'password' => (string) $result['password'],
+                ];
+            }
+        } else {
+            setFlash((string) ($result['error'] ?? 'Не удалось подтвердить клиента.'));
+        }
+
+        redirect('/admin/holiday?tab=participants');
+    }
+
+    public function addCertificate(): void
+    {
+        requireAdmin();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            redirect('/admin/holiday?tab=certificates');
+        }
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            http_response_code(419);
+            redirect('/admin/holiday?tab=certificates');
+        }
+
+        $nominalRaw = str_replace(',', '.', trim((string) ($_POST['nominal'] ?? '')));
+        $quantityRaw = trim((string) ($_POST['quantity'] ?? ''));
+        $nominal = filter_var($nominalRaw, FILTER_VALIDATE_FLOAT);
+        $quantity = filter_var($quantityRaw, FILTER_VALIDATE_INT);
+
+        if ($nominal === false || $nominal <= 0) {
+            setFlash('Укажите корректный номинал сертификата.');
+            redirect('/admin/holiday?tab=certificates');
+        }
+        if ($quantity === false || $quantity < 1) {
+            setFlash('Количество должно быть целым числом больше 0.');
+            redirect('/admin/holiday?tab=certificates');
+        }
+
+        try {
+            HolidayPromoService::addCertificates((float) $nominal, (int) $quantity);
+            setFlash('Сертификат добавлен.');
+        } catch (\Throwable $e) {
+            error_log('Holiday certificate add failed: ' . $e->getMessage());
+            setFlash('Не удалось добавить сертификат. Попробуйте ещё раз.');
+        }
+
+        redirect('/admin/holiday?tab=certificates');
+    }
+
+    private function render(string $tab): void
+    {
+        $settings = HolidaySetting::get();
+        $participants = HolidayParticipant::allWithUser();
+        $registered = HolidayParticipant::registeredVerified();
+        $certificates = HolidayCertificate::all();
+
+        $errors = $_SESSION['holiday_errors'] ?? [];
+        $old = $_SESSION['holiday_old'] ?? [];
+        unset($_SESSION['holiday_errors'], $_SESSION['holiday_old']);
+
+        $tempPassword = $_SESSION['holiday_temp_password'] ?? null;
+        unset($_SESSION['holiday_temp_password']);
+
+        View::renderAdmin('holiday', [
+            'title' => 'Новогодняя акция',
+            'tab' => $tab,
+            'settings' => $settings,
+            'old' => $old,
+            'errors' => $errors,
+            'participants' => $participants,
+            'registered' => $registered,
+            'certificates' => $certificates,
+            'counts' => [
+                'confirmed' => HolidayParticipant::countConfirmed(),
+                'unconfirmed' => HolidayParticipant::countUnconfirmed(),
+                'active' => HolidayParticipant::countActive(),
+                'cert_total' => HolidayCertificate::totalQuantity(),
+                'cert_remaining' => HolidayCertificate::remainingTotal(),
+            ],
+            'tempPassword' => $tempPassword,
+            'flash' => flash(),
+        ]);
+    }
+}

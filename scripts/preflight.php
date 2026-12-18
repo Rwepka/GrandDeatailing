@@ -109,7 +109,7 @@ if ($pdo instanceof PDO) {
         $add('Список таблиц', false, 'не удалось прочитать SHOW TABLES');
     }
 
-    foreach (['services', 'service_prices', 'faqs', 'bookings'] as $table) {
+    foreach (['services', 'service_prices', 'faqs', 'bookings', 'holiday_settings', 'holiday_certificates', 'holiday_participants'] as $table) {
         $add('Таблица ' . $table, in_array($table, $tables, true), in_array($table, $tables, true) ? 'есть' : 'нет');
     }
 
@@ -132,6 +132,17 @@ if ($pdo instanceof PDO) {
             }
         } catch (Throwable $e) {
             $add('Колонки faqs', false, 'не удалось прочитать структуру');
+        }
+    }
+
+    if (in_array('holiday_settings', $tables, true)) {
+        try {
+            $columns = $pdo->query('SHOW COLUMNS FROM holiday_settings')->fetchAll(PDO::FETCH_COLUMN);
+            foreach (['is_active', 'title', 'text', 'min_amount', 'participant_limit', 'starts_at', 'ends_at'] as $column) {
+                $add('holiday_settings.' . $column, in_array($column, $columns, true), in_array($column, $columns, true) ? 'есть' : 'нет');
+            }
+        } catch (Throwable $e) {
+            $add('Колонки holiday_settings', false, 'не удалось прочитать структуру');
         }
     }
 }

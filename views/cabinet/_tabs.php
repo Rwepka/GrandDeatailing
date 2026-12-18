@@ -11,6 +11,7 @@ $tabs = [
     'cars'     => ['Мои автомобили', '/cabinet/cars'],
     'profile'  => ['Профиль', '/cabinet/profile'],
     'security' => ['Безопасность', '/cabinet/security'],
+    'gifts'    => ['Мои подарки', '/cabinet/gifts'],
 ];
 ?>
 <div class="cabinet-tabs">
