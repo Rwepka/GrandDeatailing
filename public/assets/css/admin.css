@@ -477,15 +477,27 @@
 .holiday-counter strong { color: #fff; font-size: 18px; }
 .holiday-registered-list {
     margin: 0;
-    padding-left: 24px;
+    padding-left: 0;
+    list-style: none;
+    counter-reset: holiday-registered;
     color: #e5e7eb;
 }
 .holiday-registered-list li {
+    counter-increment: holiday-registered;
+    position: relative;
     display: grid;
     grid-template-columns: 1.2fr 1fr 1fr;
     gap: 12px;
-    padding: 12px 0;
+    padding: 12px 0 12px 34px;
     border-bottom: 1px solid #3a4150;
+}
+.holiday-registered-list li::before {
+    content: counter(holiday-registered) ".";
+    position: absolute;
+    left: 0;
+    top: 12px;
+    color: #94a3b8;
+    font-weight: 700;
 }
 .holiday-registered-list li > div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .holiday-temp-password { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
