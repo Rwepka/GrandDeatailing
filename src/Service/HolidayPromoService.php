@@ -60,9 +60,6 @@ class HolidayPromoService
         if (!self::isActiveNow() || self::remainingCertificates() <= 0) {
             return null;
         }
-        if (isset($_COOKIE['holiday_promo_seen'])) {
-            return null;
-        }
 
         $user = auth();
         if ($user !== null && HolidayParticipant::findByUser((int) $user['id']) !== null) {

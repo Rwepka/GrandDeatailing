@@ -16,10 +16,9 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         };
 
-        // Показываем один раз на сессию; cookie выставляется сразу при показе.
+        // Показываем окно при каждом заходе/обновлении главной страницы.
         modal.hidden = false;
         document.body.classList.add('holiday-modal-open');
-        document.cookie = 'holiday_promo_seen=1; path=/; SameSite=Lax';
         if (dialog) {
             dialog.focus();
         }

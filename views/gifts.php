@@ -47,6 +47,11 @@ $crumbs = [
                             <?php
                             $nominal = (float) ($gift['gift_amount'] ?? 0);
                             $validUntil = $promo['ends_at'] ?? null;
+                            $certificateClient = trim((string) ($gift['client_name'] ?? ''));
+                            if ($certificateClient === '') {
+                                $certificateClient = (string) (auth()['name'] ?? '');
+                            }
+                            $certificateNumber = str_pad((string) ((int) ($gift['id'] ?? 0)), 6, '0', STR_PAD_LEFT);
                             require BASE_PATH . '/views/partials/holiday-certificate.php';
                             ?>
                             <p class="gift-next">Подарок сохранён в личном кабинете. Покажите сертификат администратору при оказании услуги.</p>
