@@ -6,6 +6,7 @@
 $bookings = $bookings ?? [];
 $flash = $flash ?? null;
 $masters = $masters ?? [];
+$pagination = $pagination ?? [];
 
 $statuses = [
     'new' => 'Новая',
@@ -29,7 +30,8 @@ $statuses = [
     <p>Заявок пока нет</p>
 <?php else: ?>
     <input type="text" class="table-search" placeholder="Поиск: имя, телефон, авто..." data-table-search="#bookings-table">
-    <div class="table-responsive">
+    <div class="admin-pagination-top"><?= admin_render_pagination($pagination) ?></div>
+    <div class="table-responsive bookings-cards">
     <table class="admin-table" id="bookings-table">
         <caption class="visually-hidden">Заявки</caption>
         <thead>
@@ -69,12 +71,12 @@ $statuses = [
                     }
                 ?>
                 <tr>
-                    <td><?= e($booking['id']) ?></td>
-                    <td>
+                    <td data-label="№"><?= e($booking['id']) ?></td>
+                    <td data-label="Клиент">
                         <?= e((string) ($booking['client_name'] ?: '—')) ?><br>
                         <?= e((string) ($booking['client_phone'] ?: '')) ?>
                     </td>
-                    <td>
+                    <td data-label="Мастер">
                         <div class="master-cell">
                             <span class="master-name"><?= e((string) (($booking['master_name'] ?? '') ?: '—')) ?></span>
                             <?php if (empty($booking['master_id'])): ?>
@@ -91,11 +93,11 @@ $statuses = [
                             <?php endif; ?>
                         </div>
                     </td>
-                    <td><?= e((string) ($booking['car_info'] ?: '—')) ?></td>
-                    <td><?= e($dateTime !== '' ? $dateTime : '—') ?></td>
-                    <td><?= e($costText) ?></td>
-                    <td><span class="badge badge-<?= e($status) ?>"><?= e($statuses[$status] ?? $status) ?></span></td>
-                    <td class="actions">
+                    <td data-label="Автомобиль"><?= e((string) ($booking['car_info'] ?: '—')) ?></td>
+                    <td data-label="Дата/время"><?= e($dateTime !== '' ? $dateTime : '—') ?></td>
+                    <td data-label="Стоимость"><?= e($costText) ?></td>
+                    <td data-label="Статус"><span class="badge badge-<?= e($status) ?>"><?= e($statuses[$status] ?? $status) ?></span></td>
+                    <td class="actions" data-label="Действия">
                         <form method="POST" action="<?= e(url('/admin/bookings/' . $booking['id'] . '/status')) ?>" class="inline-form" id="status-form-<?= e($booking['id']) ?>" data-cost-form>
                             <?= csrf_field() ?>
                             <input type="hidden" name="cost" value="">
@@ -115,7 +117,15 @@ $statuses = [
                         <?php if (isAdmin()): ?>
                             <form method="POST" action="<?= e(url('/admin/bookings/' . $booking['id'] . '/delete')) ?>" class="inline-form" onsubmit="return confirm('Удалить заявку? Это действие необратимо.');">
                                 <?= csrf_field() ?>
-                                <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
+                                <button type="submit" class="btn btn-danger btn-icon" aria-label="Удалить заявку" title="Удалить заявку">
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                        <path d="M3 6h18"/>
+                                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                                        <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                                        <path d="M10 11v6"/>
+                                        <path d="M14 11v6"/>
+                                    </svg>
+                                </button>
                             </form>
                         <?php endif; ?>
                     </td>
@@ -124,6 +134,7 @@ $statuses = [
         </tbody>
     </table>
     </div>
+    <?= admin_render_pagination($pagination) ?>
 <?php endif; ?>
 
 <?php if (isAdmin()): ?>

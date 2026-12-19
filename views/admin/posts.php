@@ -11,6 +11,7 @@ $posts = $posts ?? [];
 $flash = $flash ?? null;
 $errors = $errors ?? [];
 $old = $old ?? [];
+$pagination = $pagination ?? [];
 ?>
 <h1>Новости</h1>
 
@@ -48,6 +49,8 @@ $old = $old ?? [];
 
 <h2 style="margin-top: 32px;">Список новостей</h2>
 
+<div class="admin-pagination-top"><?= admin_render_pagination($pagination) ?></div>
+
 <?php if (empty($posts)): ?>
     <p>Новостей пока нет.</p>
 <?php else: ?>
@@ -73,9 +76,19 @@ $old = $old ?? [];
                 <form class="inline-form" method="POST" action="<?= e(url('/admin/posts/' . $postId . '/delete')) ?>"
                       onsubmit="return confirm('Удалить новость?');">
                     <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
+                    <button type="submit" class="btn btn-danger btn-icon" aria-label="Удалить новость" title="Удалить новость">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M3 6h18"/>
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
+                            <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                            <path d="M10 11v6"/>
+                            <path d="M14 11v6"/>
+                        </svg>
+                    </button>
                 </form>
             </div>
         </div>
     <?php endforeach; ?>
 <?php endif; ?>
+
+<?= admin_render_pagination($pagination) ?>

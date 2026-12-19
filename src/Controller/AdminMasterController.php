@@ -19,11 +19,12 @@ class AdminMasterController
 
         $stmt = Database::connection()->query("SELECT id FROM roles WHERE code = 'master'");
         $masterRoleId = (int) ($stmt->fetchColumn() ?: 3);
-        $masters = User::findByRole($masterRoleId);
+        $pagination = admin_paginate(User::findByRole($masterRoleId));
 
         View::renderAdmin('masters', [
             'title' => 'Мастера',
-            'masters' => $masters,
+            'masters' => $pagination['items'],
+            'pagination' => $pagination,
             'flash' => flash(),
         ]);
     }

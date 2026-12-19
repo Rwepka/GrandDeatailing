@@ -18,7 +18,7 @@ class AdminServiceController
     {
         requireAdmin();
 
-        $services = Service::latest();
+        $pagination = admin_paginate(Service::latest());
         $categories = Category::all();
 
         // Карта id → title для вывода названия категории в таблице.
@@ -29,7 +29,8 @@ class AdminServiceController
 
         View::renderAdmin('services', [
             'title' => 'Услуги — GRAND DETAILING',
-            'services' => $services,
+            'services' => $pagination['items'],
+            'pagination' => $pagination,
             'categoryTitles' => $categoryTitles,
         ]);
     }

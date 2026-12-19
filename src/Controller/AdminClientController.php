@@ -6,6 +6,7 @@ namespace App\Controller;
 use App\Core\Database;
 use App\Core\View;
 use App\Model\AuditLog;
+use App\Model\RememberToken;
 use App\Model\User;
 use App\Service\HolidayPromoService;
 
@@ -25,11 +26,12 @@ class AdminClientController
         }
 
         $roleId = (int) (Database::connection()->query("SELECT id FROM roles WHERE code = 'client'")->fetchColumn() ?: 1);
-        $clients = User::findByRoleWithCounts($roleId);
+        $pagination = admin_paginate(User::findByRoleWithCounts($roleId));
 
         View::renderAdmin('clients', [
             'title' => 'Клиенты',
-            'clients' => $clients,
+            'clients' => $pagination['items'],
+            'pagination' => $pagination,
             'flash' => flash(),
         ]);
     }
@@ -58,6 +60,38 @@ class AdminClientController
                 error_log('Holiday sync after client verify failed: ' . $e->getMessage());
             }
             setFlash('Клиент подтверждён.');
+        }
+
+        redirect('/admin/clients');
+    }
+
+    /**
+     * Сброс пароля клиента администратором: генерируем новый временный пароль
+     * и требуем его смены при следующем входе.
+     */
+    public function resetPassword(int $id): void
+    {
+        requireAdmin();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            redirect('/admin/clients');
+        }
+
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            http_response_code(419);
+            redirect('/admin/clients');
+        }
+
+        $clientRoleId = (int) (Database::connection()->query("SELECT id FROM roles WHERE code = 'client'")->fetchColumn() ?: 1);
+        $user = User::find($id);
+
+        if ($user !== null && (int) $user['role_id'] === $clientRoleId) {
+            $password = bin2hex(random_bytes(16));
+            User::updatePassword($id, password_hash($password, PASSWORD_DEFAULT));
+            User::setMustChangePassword($id, true);
+            RememberToken::deleteAllForUser($id);
+            AuditLog::record('client.password_reset', 'client', $id);
+            setFlash('Пароль клиента сброшен. Новый временный пароль: ' . $password . ' (сообщите клиенту).');
         }
 
         redirect('/admin/clients');

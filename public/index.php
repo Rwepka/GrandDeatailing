@@ -107,6 +107,7 @@ $router->post('/admin/masters/{id}/update', [AdminMasterController::class, 'upda
 $router->get('/admin/clients', [AdminClientController::class, 'index']);
 $router->post('/admin/clients/{id}/delete', [AdminClientController::class, 'delete']);
 $router->post('/admin/clients/{id}/verify', [AdminClientController::class, 'verify']);
+$router->post('/admin/clients/{id}/reset-password', [AdminClientController::class, 'resetPassword']);
 $router->get('/admin/settings', [AdminSettingsController::class, 'index']);
 $router->post('/admin/settings', [AdminSettingsController::class, 'store']);
 $router->get('/admin/faqs', [AdminFaqController::class, 'index']);

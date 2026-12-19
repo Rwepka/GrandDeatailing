@@ -11,8 +11,11 @@ class AdminReviewController
     public function index(): void
     {
         requireAdmin();
-        $reviews = Review::latestWithDetails();
-        View::renderAdmin('reviews', ['reviews' => $reviews]);
+        $pagination = admin_paginate(Review::latestWithDetails());
+        View::renderAdmin('reviews', [
+            'reviews' => $pagination['items'],
+            'pagination' => $pagination,
+        ]);
     }
 
     public function toggle(int $id): void

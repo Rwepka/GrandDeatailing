@@ -55,4 +55,32 @@ class AuditLog extends Model
         $stmt->execute();
         return $stmt->fetchAll();
     }
+
+    /**
+     * Общее количество записей журнала.
+     */
+    public static function count(): int
+    {
+        return (int) Database::connection()->query('SELECT COUNT(*) FROM audit_log')->fetchColumn();
+    }
+
+    /**
+     * Страница записей журнала с именем автора.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function latestPage(int $limit, int $offset): array
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT a.*, u.name AS actor_name
+             FROM audit_log a
+             LEFT JOIN users u ON u.id = a.actor_id
+             ORDER BY a.id DESC
+             LIMIT ? OFFSET ?'
+        );
+        $stmt->bindValue(1, $limit, \PDO::PARAM_INT);
+        $stmt->bindValue(2, $offset, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
 }

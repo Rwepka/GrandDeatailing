@@ -6,7 +6,7 @@
  */
 $open = $open ?? false;
 ?>
-<svg class="gift-envelope__svg" viewBox="0 0 280 210" role="img" aria-label="Новогодний конверт с красным бантом">
+<svg class="gift-envelope__svg" viewBox="<?= $open ? '20 8 240 184' : '20 46 240 146' ?>" role="img" aria-label="Новогодний конверт с красным бантом">
     <rect x="20" y="62" width="240" height="130" rx="10" fill="#0f3b2e"/>
     <rect x="20" y="62" width="240" height="130" rx="10" fill="none" stroke="#07271f" stroke-width="3"/>
     <path d="M22 70 140 150 258 70" fill="#145a43" stroke="#0b2f24" stroke-width="3"/>

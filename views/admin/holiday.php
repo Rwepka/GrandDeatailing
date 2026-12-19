@@ -66,7 +66,7 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
 
 <nav class="holiday-tabs" aria-label="Разделы новогодней акции">
     <?php foreach ($tabs as $key => $label): ?>
-        <a href="<?= e(url('/admin/holiday?tab=' . $key)) ?>" class="btn <?= $tab === $key ? 'btn-accent' : 'btn-outline' ?>">
+        <a href="<?= e(url('/admin/holiday?tab=' . $key)) ?>" class="btn btn-outline<?= $tab === $key ? ' is-active' : '' ?>"<?= $tab === $key ? ' aria-current="page"' : '' ?>>
             <?= e($label) ?>
         </a>
     <?php endforeach; ?>
@@ -124,8 +124,8 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
     <?php if ($participants === []): ?>
         <p>Участников пока нет.</p>
     <?php else: ?>
-        <div class="table-responsive">
-            <table class="admin-table">
+        <div class="table-responsive admin-cards-wrap">
+            <table class="admin-table admin-table-cards">
                 <thead>
                     <tr>
                         <th>№</th>
@@ -147,19 +147,19 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                         $status = (string) ($participant['status'] ?? 'pending');
                         ?>
                         <tr>
-                            <td><?= e((string) ($index + 1)) ?></td>
-                            <td><?= e((string) ($participant['created_at'] ?? '')) ?></td>
-                            <td>
+                            <td data-label="№"><?= e((string) ($index + 1)) ?></td>
+                            <td data-label="Дата"><?= e((string) ($participant['created_at'] ?? '')) ?></td>
+                            <td data-label="Имя и телефон">
                                 <?= e((string) ($participant['client_name'] ?? '')) ?><br>
                                 <small><?= e((string) ($participant['phone'] ?? '')) ?></small>
                             </td>
-                            <td><?= $participant['booking_id'] ? '№ ' . e((string) $participant['booking_id']) : '—' ?></td>
-                            <td><?= e(price((float) ($participant['amount'] ?? 0), '')) ?></td>
-                            <td>
+                            <td data-label="Заявка"><?= $participant['booking_id'] ? '№ ' . e((string) $participant['booking_id']) : '—' ?></td>
+                            <td data-label="Сумма"><?= e(price((float) ($participant['amount'] ?? 0), '')) ?></td>
+                            <td data-label="Регистрация">
                                 <span class="badge <?= $verified ? 'badge-done' : 'badge-in_work' ?>"><?= e($registrationLabel) ?></span>
                             </td>
-                            <td><?= e($statusLabels[$status] ?? $status) ?></td>
-                            <td class="actions">
+                            <td data-label="Статус"><?= e($statusLabels[$status] ?? $status) ?></td>
+                            <td class="actions" data-label="Действие">
                                 <?php if (!$verified): ?>
                                     <form method="POST" action="<?= e(url('/admin/holiday/participants/' . (int) $participant['id'] . '/confirm')) ?>" class="inline-form">
                                         <?= csrf_field() ?>
@@ -215,8 +215,8 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
     <?php if ($certificates === []): ?>
         <p>Сертификатов пока нет.</p>
     <?php else: ?>
-        <div class="table-responsive">
-            <table class="admin-table">
+        <div class="table-responsive admin-cards-wrap">
+            <table class="admin-table admin-table-cards">
                 <thead>
                     <tr>
                         <th>Номинал</th>
@@ -229,16 +229,16 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                     <?php foreach ($certificates as $certificate): ?>
                         <?php $remaining = (int) ($certificate['remaining'] ?? 0); ?>
                         <tr>
-                            <td><?= e(price((float) ($certificate['nominal'] ?? 0), '')) ?></td>
-                            <td><?= e((string) ($certificate['quantity'] ?? 0)) ?></td>
-                            <td>
+                            <td data-label="Номинал"><?= e(price((float) ($certificate['nominal'] ?? 0), '')) ?></td>
+                            <td data-label="Количество"><?= e((string) ($certificate['quantity'] ?? 0)) ?></td>
+                            <td data-label="Остаток">
                                 <?php if ($remaining > 0): ?>
                                     <?= e((string) $remaining) ?>
                                 <?php else: ?>
                                     <span class="badge badge-cancelled">Нет в наличии</span>
                                 <?php endif; ?>
                             </td>
-                            <td><?= e((string) ($certificate['updated_at'] ?? $certificate['created_at'] ?? '')) ?></td>
+                            <td data-label="Обновлено"><?= e((string) ($certificate['updated_at'] ?? $certificate['created_at'] ?? '')) ?></td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

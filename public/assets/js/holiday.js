@@ -23,6 +23,23 @@ document.addEventListener('DOMContentLoaded', () => {
             dialog.focus();
         }
 
+        // Снегопад внутри окна: частицы создаём один раз, форма и размер окна не важны.
+        const snowfall = dialog ? dialog.querySelector('.holiday-snowfall') : null;
+        if (snowfall && snowfall.childElementCount === 0
+            && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            for (let i = 0; i < 28; i++) {
+                const flake = document.createElement('span');
+                flake.className = 'holiday-snowflake';
+                flake.style.setProperty('--snow-size', (4 + Math.random() * 8).toFixed(1) + 'px');
+                flake.style.setProperty('--snow-duration', (6 + Math.random() * 7).toFixed(2) + 's');
+                flake.style.setProperty('--snow-delay', (-Math.random() * 13).toFixed(2) + 's');
+                flake.style.setProperty('--snow-drift', (Math.random() * 60 - 30).toFixed(1) + 'px');
+                flake.style.setProperty('--snow-opacity', (0.3 + Math.random() * 0.55).toFixed(2));
+                flake.style.left = (Math.random() * 100).toFixed(2) + '%';
+                snowfall.appendChild(flake);
+            }
+        }
+
         closeButtons.forEach((button) => {
             button.addEventListener('click', (event) => {
                 event.preventDefault();

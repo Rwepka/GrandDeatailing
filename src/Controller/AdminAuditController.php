@@ -15,9 +15,14 @@ class AdminAuditController
     {
         requireAdmin();
 
+        $pagination = admin_pagination_state(AuditLog::count());
+        $entries = AuditLog::latestPage((int) $pagination['per_page'], (int) $pagination['offset']);
+        unset($pagination['offset']);
+
         View::renderAdmin('audit', [
             'title' => 'Журнал действий',
-            'entries' => AuditLog::latest(200),
+            'entries' => $entries,
+            'pagination' => $pagination,
         ]);
     }
 }

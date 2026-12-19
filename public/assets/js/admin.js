@@ -299,3 +299,112 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 });
+
+// Сброс пароля клиента: предупреждение с таймером 5 секунд.
+document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('reset-password-modal');
+    const form = document.getElementById('reset-password-form');
+    if (!modal || !form) {
+        return;
+    }
+
+    const dialog = modal.querySelector('.modal');
+    const subject = document.getElementById('reset-password-subject');
+    const countdown = document.getElementById('reset-password-countdown');
+    const confirmBtn = document.getElementById('reset-password-confirm');
+    const cancelBtn = document.getElementById('reset-password-cancel');
+    let timer = null;
+    let lastFocused = null;
+
+    const stopTimer = () => {
+        if (timer !== null) {
+            window.clearInterval(timer);
+            timer = null;
+        }
+    };
+
+    const close = () => {
+        stopTimer();
+        modal.hidden = true;
+        confirmBtn.disabled = true;
+        if (lastFocused && typeof lastFocused.focus === 'function') {
+            lastFocused.focus();
+        }
+    };
+
+    const open = (trigger) => {
+        form.action = trigger.getAttribute('data-reset-url') || '';
+        const name = trigger.getAttribute('data-client-name') || '';
+        if (subject) {
+            subject.textContent = name !== '' ? 'Клиент: ' + name : '';
+        }
+
+        stopTimer();
+        let remaining = 5;
+        confirmBtn.disabled = true;
+        countdown.textContent = 'Подтвердить можно через ' + remaining + ' с…';
+        lastFocused = trigger;
+        modal.hidden = false;
+        if (dialog) {
+            dialog.setAttribute('tabindex', '-1');
+            dialog.focus();
+        }
+
+        timer = window.setInterval(() => {
+            remaining -= 1;
+            if (remaining > 0) {
+                countdown.textContent = 'Подтвердить можно через ' + remaining + ' с…';
+                return;
+            }
+            stopTimer();
+            countdown.textContent = 'Можно подтвердить.';
+            confirmBtn.disabled = false;
+            confirmBtn.focus();
+        }, 1000);
+    };
+
+    document.querySelectorAll('.js-reset-password').forEach((btn) => {
+        btn.addEventListener('click', () => open(btn));
+    });
+
+    cancelBtn.addEventListener('click', close);
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            close();
+        }
+    });
+    modal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            close();
+            return;
+        }
+        if (e.key !== 'Tab') {
+            return;
+        }
+        const focusable = Array.from(modal.querySelectorAll(
+            'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        )).filter((el) => !el.disabled && el.offsetParent !== null);
+        if (focusable.length === 0) {
+            return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+        }
+    });
+
+    form.addEventListener('submit', (e) => {
+        if (confirmBtn.disabled) {
+            e.preventDefault();
+            return;
+        }
+        stopTimer();
+        confirmBtn.disabled = true;
+    });
+});

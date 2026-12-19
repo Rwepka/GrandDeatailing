@@ -15,10 +15,12 @@ class AdminFaqController
     public function index(): void
     {
         requireAdmin();
+        $pagination = admin_paginate(Faq::ordered());
 
         View::renderAdmin('faqs', [
             'title' => 'Частые вопросы',
-            'faqs' => Faq::ordered(),
+            'faqs' => $pagination['items'],
+            'pagination' => $pagination,
             'flash' => flash(),
         ]);
     }

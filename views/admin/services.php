@@ -7,14 +7,17 @@
  */
 $services = $services ?? [];
 $categoryTitles = $categoryTitles ?? [];
+$pagination = $pagination ?? [];
 ?>
 <div class="admin-page-head">
     <h1>Услуги</h1>
     <a href="<?= e(url('/admin/services/create')) ?>" class="btn btn-accent">Добавить услугу</a>
 </div>
 
-<div class="table-responsive">
-<table class="admin-table">
+<div class="admin-pagination-top"><?= admin_render_pagination($pagination) ?></div>
+
+<div class="table-responsive admin-cards-wrap">
+<table class="admin-table admin-table-cards services-table">
     <caption class="visually-hidden">Услуги</caption>
     <thead>
         <tr>
@@ -36,30 +39,30 @@ $categoryTitles = $categoryTitles ?? [];
             $durationMin = $service['duration_min'] ?? null;
             ?>
             <tr>
-                <td><?= e((string) ($service['title'] ?? '')) ?></td>
-                <td><?= e((string) $categoryTitle) ?></td>
-                <td>
+                <td data-label="Название"><?= e((string) ($service['title'] ?? '')) ?></td>
+                <td data-label="Категория"><?= e((string) $categoryTitle) ?></td>
+                <td data-label="Цена">
                     <?php if ($priceFrom === null || $priceFrom === ''): ?>
                         —
                     <?php else: ?>
                         <?= e(price((float) $priceFrom)) ?>
                     <?php endif; ?>
                 </td>
-                <td>
+                <td data-label="Длительность (мин)">
                     <?php if ($durationMin === null || $durationMin === ''): ?>
                         —
                     <?php else: ?>
                         <?= e((string) $durationMin) ?>
                     <?php endif; ?>
                 </td>
-                <td>
+                <td data-label="Статус">
                     <?php if ($isActive): ?>
                         <span class="badge badge-done">Активна</span>
                     <?php else: ?>
                         <span class="badge badge-cancelled">Скрыта</span>
                     <?php endif; ?>
                 </td>
-                <td class="actions">
+                <td class="actions" data-label="Действия">
                     <a class="btn btn-outline btn-sm" href="<?= e(url('/admin/services/' . $service['id'] . '/edit')) ?>">Изменить</a>
                     <form class="inline-form" method="POST" action="<?= e(url('/admin/services/' . $service['id'] . '/toggle')) ?>">
                         <?= csrf_field() ?>
@@ -79,3 +82,4 @@ $categoryTitles = $categoryTitles ?? [];
     </tbody>
 </table>
 </div>
+<?= admin_render_pagination($pagination) ?>

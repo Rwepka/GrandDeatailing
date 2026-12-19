@@ -66,7 +66,9 @@ $statusLabels = [
     <button type="button" class="btn btn-outline btn-sm" data-range="custom">Показать</button>
 </div>
 
-<canvas id="income-chart" height="100"></canvas>
+<div class="income-chart-wrap">
+    <canvas id="income-chart" height="100"></canvas>
+</div>
 <div class="income-total" role="status" aria-live="polite">Итого за выбранный период: <strong id="income-total-value">0 ₽</strong></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -151,6 +153,7 @@ $statusLabels = [
                     },
                     options: {
                         responsive: true,
+                        maintainAspectRatio: false,
                         scales: {
                             y: { beginAtZero: true }
                         }
@@ -194,8 +197,8 @@ $statusLabels = [
 <?php if (empty($recentBookings)): ?>
     <p>Заявок пока нет</p>
 <?php else: ?>
-    <div class="table-responsive">
-    <table class="admin-table">
+    <div class="table-responsive admin-cards-wrap">
+    <table class="admin-table admin-table-cards">
         <caption class="visually-hidden">Последние заявки</caption>
         <thead>
             <tr>
@@ -210,11 +213,11 @@ $statusLabels = [
             <?php foreach ($recentBookings as $booking): ?>
                 <?php $status = (string) ($booking['status'] ?? ''); ?>
                 <tr>
-                    <td><?= e($booking['id']) ?></td>
-                    <td><?= e((string) ($booking['client_name'] ?: '—')) ?></td>
-                    <td><?= e((string) ($booking['car_info'] ?: '—')) ?></td>
-                    <td><span class="badge badge-<?= e($status) ?>"><?= e($statusLabels[$status] ?? $status) ?></span></td>
-                    <td><?= e((string) ($booking['created_at'] ?: '—')) ?></td>
+                    <td data-label="№"><?= e($booking['id']) ?></td>
+                    <td data-label="Клиент"><?= e((string) ($booking['client_name'] ?: '—')) ?></td>
+                    <td data-label="Автомобиль"><?= e((string) ($booking['car_info'] ?: '—')) ?></td>
+                    <td data-label="Статус"><span class="badge badge-<?= e($status) ?>"><?= e($statusLabels[$status] ?? $status) ?></span></td>
+                    <td data-label="Дата"><?= e((string) ($booking['created_at'] ?: '—')) ?></td>
                 </tr>
             <?php endforeach; ?>
         </tbody>

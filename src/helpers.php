@@ -384,3 +384,170 @@ function flash(): ?string
     unset($_SESSION['flash']);
     return $message;
 }
+
+/**
+ * Допустимые значения «записей на странице» для админ-списков.
+ *
+ * @return array<int, int>
+ */
+function admin_per_page_options(): array
+{
+    return [10, 25, 50, 100, 200];
+}
+
+/**
+ * Выбранное администратором количество записей на странице (по умолчанию 10).
+ */
+function admin_per_page(): int
+{
+    $raw = $_GET['per_page'] ?? null;
+    if (!is_scalar($raw)) {
+        return 10;
+    }
+    $value = (int) $raw;
+    return in_array($value, admin_per_page_options(), true) ? $value : 10;
+}
+
+/**
+ * Номер текущей страницы из query-строки (не меньше 1).
+ */
+function admin_page_number(): int
+{
+    $raw = $_GET['page'] ?? null;
+    if (!is_scalar($raw)) {
+        return 1;
+    }
+    $page = (int) $raw;
+    return $page > 0 ? $page : 1;
+}
+
+/**
+ * Рассчитать параметры пагинации по общему количеству записей.
+ *
+ * @return array{total:int,page:int,per_page:int,pages:int,offset:int,from:int,to:int}
+ */
+function admin_pagination_state(int $total): array
+{
+    $perPage = admin_per_page();
+    $pages = max(1, (int) ceil($total / $perPage));
+    $page = min(admin_page_number(), $pages);
+    $offset = ($page - 1) * $perPage;
+
+    return [
+        'total' => $total,
+        'page' => $page,
+        'per_page' => $perPage,
+        'pages' => $pages,
+        'offset' => $offset,
+        'from' => $total > 0 ? $offset + 1 : 0,
+        'to' => $total > 0 ? min($offset + $perPage, $total) : 0,
+    ];
+}
+
+/**
+ * Разрезать массив на текущую страницу.
+ *
+ * @param array<int, mixed> $items
+ * @return array{items:array<int, mixed>,total:int,page:int,per_page:int,pages:int,offset:int,from:int,to:int}
+ */
+function admin_paginate(array $items): array
+{
+    $pagination = admin_pagination_state(count($items));
+    $pagination['items'] = array_slice($items, $pagination['offset'], $pagination['per_page']);
+    return $pagination;
+}
+
+/**
+ * HTML-блок пагинации для админ-списков.
+ *
+ * @param array{total?:int,page?:int,per_page?:int,pages?:int,from?:int,to?:int} $pagination
+ */
+function admin_render_pagination(array $pagination): string
+{
+    $total = (int) ($pagination['total'] ?? 0);
+    if ($total <= 0) {
+        return '';
+    }
+
+    $page = max(1, (int) ($pagination['page'] ?? 1));
+    $pages = max(1, (int) ($pagination['pages'] ?? 1));
+    $perPage = (int) ($pagination['per_page'] ?? 10);
+    $from = (int) ($pagination['from'] ?? 0);
+    $to = (int) ($pagination['to'] ?? 0);
+
+    $linkFor = static function (int $target) use ($perPage): string {
+        $query = $_GET;
+        unset($query['page']);
+        $query['per_page'] = $perPage;
+        $query['page'] = $target;
+        return '?' . http_build_query($query);
+    };
+
+    $html = '<nav class="admin-pagination" aria-label="Пагинация">';
+    $html .= '<div class="admin-pagination__info">Показано ' . $from . '–' . $to . ' из ' . $total . '</div>';
+    $html .= '<div class="admin-pagination__pages">';
+
+    if ($page > 1) {
+        $html .= '<a class="admin-page-btn" href="' . e($linkFor($page - 1)) . '" aria-label="Предыдущая страница">←</a>';
+    } else {
+        $html .= '<span class="admin-page-btn is-disabled" aria-hidden="true">←</span>';
+    }
+
+    $window = 2;
+    $start = max(1, $page - $window);
+    $end = min($pages, $page + $window);
+    $numbers = [];
+    if ($start > 1) {
+        $numbers[] = 1;
+        if ($start > 2) {
+            $numbers[] = null;
+        }
+    }
+    for ($i = $start; $i <= $end; $i++) {
+        $numbers[] = $i;
+    }
+    if ($end < $pages) {
+        if ($end < $pages - 1) {
+            $numbers[] = null;
+        }
+        $numbers[] = $pages;
+    }
+
+    foreach ($numbers as $number) {
+        if ($number === null) {
+            $html .= '<span class="admin-page-btn is-ellipsis" aria-hidden="true">…</span>';
+        } elseif ($number === $page) {
+            $html .= '<span class="admin-page-btn" aria-current="page">' . $number . '</span>';
+        } else {
+            $html .= '<a class="admin-page-btn" href="' . e($linkFor($number)) . '">' . $number . '</a>';
+        }
+    }
+
+    if ($page < $pages) {
+        $html .= '<a class="admin-page-btn" href="' . e($linkFor($page + 1)) . '" aria-label="Следующая страница">→</a>';
+    } else {
+        $html .= '<span class="admin-page-btn is-disabled" aria-hidden="true">→</span>';
+    }
+    $html .= '</div>';
+
+    $hidden = '';
+    foreach ($_GET as $key => $value) {
+        if ($key === 'page' || $key === 'per_page' || !is_scalar($value)) {
+            continue;
+        }
+        $hidden .= '<input type="hidden" name="' . e((string) $key) . '" value="' . e((string) $value) . '">';
+    }
+
+    $html .= '<form class="admin-pagination__size" method="get">';
+    $html .= $hidden . '<input type="hidden" name="page" value="1">';
+    $html .= '<label>На странице <select name="per_page" onchange="this.form.submit()">';
+    foreach (admin_per_page_options() as $option) {
+        $html .= '<option value="' . $option . '"' . ($option === $perPage ? ' selected' : '') . '>' . $option . '</option>';
+    }
+    $html .= '</select></label>';
+    $html .= '<noscript><button type="submit" class="btn btn-outline btn-sm">Применить</button></noscript>';
+    $html .= '</form>';
+    $html .= '</nav>';
+
+    return $html;
+}

@@ -76,10 +76,12 @@ class AdminController
         requireStaff();
 
         $masterRoleId = (int) (Database::connection()->query("SELECT id FROM roles WHERE code = 'master'")->fetchColumn() ?: 3);
+        $pagination = admin_paginate(Booking::latestWithCost());
 
         View::renderAdmin('bookings', [
             'title' => 'Заявки',
-            'bookings' => Booking::latestWithCost(),
+            'bookings' => $pagination['items'],
+            'pagination' => $pagination,
             'masters' => User::findByRole($masterRoleId),
             'flash' => flash(),
         ]);

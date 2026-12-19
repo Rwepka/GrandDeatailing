@@ -3,8 +3,11 @@
  * @var array<int, array<string, mixed>> $reviews
  */
 $reviews = $reviews ?? [];
+$pagination = $pagination ?? [];
 ?>
 <h1>Отзывы</h1>
+
+<div class="admin-pagination-top"><?= admin_render_pagination($pagination) ?></div>
 
 <?php if (empty($reviews)): ?>
     <p>Отзывов пока нет</p>
@@ -44,3 +47,5 @@ $reviews = $reviews ?? [];
     <?php endforeach; ?>
     <p class="review-note">Клиент, услуга и дата отзыва указаны в заголовке элемента.</p>
 <?php endif; ?>
+
+<?= admin_render_pagination($pagination) ?>

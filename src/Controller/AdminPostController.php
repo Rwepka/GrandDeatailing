@@ -14,10 +14,12 @@ class AdminPostController
     public function index(): void
     {
         requireAdmin();
+        $pagination = admin_paginate(Post::allForAdmin());
 
         View::renderAdmin('posts', [
             'title' => 'Новости',
-            'posts' => Post::allForAdmin(),
+            'posts' => $pagination['items'],
+            'pagination' => $pagination,
             'flash' => flash(),
             'errors' => [],
             'old' => [],
@@ -35,9 +37,11 @@ class AdminPostController
 
         if (!csrf_verify($_POST['csrf_token'] ?? null)) {
             http_response_code(419);
+            $pagination = admin_paginate(Post::allForAdmin());
             View::renderAdmin('posts', [
                 'title' => 'Новости',
-                'posts' => Post::allForAdmin(),
+                'posts' => $pagination['items'],
+                'pagination' => $pagination,
                 'flash' => null,
                 'errors' => ['Сессия устарела. Обновите страницу и попробуйте ещё раз.'],
                 'old' => $old,
@@ -62,9 +66,11 @@ class AdminPostController
         }
 
         if ($errors !== []) {
+            $pagination = admin_paginate(Post::allForAdmin());
             View::renderAdmin('posts', [
                 'title' => 'Новости',
-                'posts' => Post::allForAdmin(),
+                'posts' => $pagination['items'],
+                'pagination' => $pagination,
                 'flash' => null,
                 'errors' => $errors,
                 'old' => $old,
