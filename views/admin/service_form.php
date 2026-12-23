@@ -13,6 +13,7 @@ $errors = $errors ?? [];
 $old = $old ?? [];
 $prices = $prices ?? [];
 $bodyTypes = car_classes();
+$priceMultipliers = \App\Service\ServicePriceCalculator::multipliers();
 
 $isEdit = $service !== null;
 $selectedCategoryId = $old['category_id'] ?? $service['category_id'] ?? '';
@@ -82,17 +83,22 @@ $selectedCategoryId = $old['category_id'] ?? $service['category_id'] ?? '';
         </div>
 
         <div class="field-group">
-            <label for="price_from">Цена от, ₽ <small>(если цены по кузовам не заданы)</small></label>
+            <label for="price_from">Цена от, ₽ <small>(базовая цена; остальные цены рассчитаются автоматически)</small></label>
             <input type="number" name="price_from" id="price_from" step="0.01" min="0" placeholder="8000"
                    value="<?= e((string) ($old['price_from'] ?? $service['price_from'] ?? '')) ?>">
         </div>
 
         <fieldset class="fieldset">
-            <legend>Цены по классам кузова</legend>
+            <legend>Цены по классам кузова <small>(рассчитываются автоматически)</small></legend>
+            <p class="field-hint" id="auto-prices-hint">Цены рассчитываются от «Цены от» и округляются вниз до сотен рублей. Ручное изменение недоступно.</p>
             <?php foreach ($bodyTypes as $i => $bodyType): ?>
                 <div class="field-group">
                     <label for="price-<?= (int) $i ?>"><?= e($bodyType) ?></label>
-                    <input type="number" name="prices[<?= e($bodyType) ?>]" id="price-<?= (int) $i ?>" step="0.01" min="0" placeholder="8000"
+                    <input type="number" name="prices[<?= e($bodyType) ?>]" id="price-<?= (int) $i ?>"
+                           class="price-auto" step="100" min="0" placeholder="—"
+                           readonly aria-readonly="true"
+                           data-price-auto="1"
+                           data-price-multiplier="<?= e((string) ($priceMultipliers[$bodyType] ?? 1.0)) ?>"
                            value="<?= e((string) ($old['prices'][$bodyType] ?? $prices[$bodyType] ?? '')) ?>">
                 </div>
             <?php endforeach; ?>

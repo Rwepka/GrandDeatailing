@@ -408,3 +408,39 @@ document.addEventListener('DOMContentLoaded', () => {
         confirmBtn.disabled = true;
     });
 });
+
+// Цены по классам кузова: живой пересчёт от базовой цены.
+document.addEventListener('DOMContentLoaded', () => {
+    const baseInput = document.getElementById('price_from');
+    if (!baseInput) {
+        return;
+    }
+
+    const form = baseInput.closest('form') || document;
+    const priceInputs = form.querySelectorAll('[data-price-auto]');
+    if (priceInputs.length === 0) {
+        return;
+    }
+
+    const calculate = () => {
+        const raw = baseInput.value.trim().replace(',', '.');
+        const basePrice = raw === '' ? null : Number(raw);
+        const valid = basePrice !== null && Number.isFinite(basePrice) && basePrice >= 0;
+
+        priceInputs.forEach((input) => {
+            if (!valid) {
+                input.value = '';
+                return;
+            }
+            const multiplier = Number(input.dataset.priceMultiplier || '1');
+            const value = Math.floor(
+                Math.round(basePrice * multiplier * 100) / 100 / 100
+            ) * 100;
+            input.value = String(value);
+        });
+    };
+
+    baseInput.addEventListener('input', calculate);
+    baseInput.addEventListener('change', calculate);
+    calculate();
+});

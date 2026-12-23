@@ -8,6 +8,7 @@ use App\Model\AuditLog;
 use App\Model\Category;
 use App\Model\Service;
 use App\Model\ServicePrice;
+use App\Service\ServicePriceCalculator;
 
 /**
  * CRUD услуг в админ-панели.
@@ -98,13 +99,17 @@ class AdminServiceController
             redirect('/admin/services');
         }
 
+        $basePrice = $service['price_from'] !== null && $service['price_from'] !== ''
+            ? (float) $service['price_from']
+            : null;
+
         View::renderAdmin('service_form', [
             'title' => 'Редактирование услуги',
             'categories' => Category::all(),
             'service' => $service,
             'errors' => [],
             'old' => $service,
-            'prices' => ServicePrice::forService($id),
+            'prices' => ServicePriceCalculator::calculate($basePrice),
         ]);
     }
 
@@ -179,9 +184,16 @@ class AdminServiceController
      */
     private function postedOld(): array
     {
+        $priceFromRaw = trim((string) ($_POST['price_from'] ?? ''));
+        $basePrice = $priceFromRaw !== '' && filter_var($priceFromRaw, FILTER_VALIDATE_FLOAT) !== false
+            ? (float) $priceFromRaw
+            : null;
+        $calculatedPrices = ServicePriceCalculator::calculate($basePrice);
+
         $prices = [];
         foreach (car_classes() as $bodyType) {
-            $prices[$bodyType] = trim((string) ($_POST['prices'][$bodyType] ?? ''));
+            $calculated = $calculatedPrices[$bodyType] ?? null;
+            $prices[$bodyType] = $calculated !== null ? (string) $calculated : '';
         }
 
         return [
@@ -191,7 +203,7 @@ class AdminServiceController
             'description' => trim((string) ($_POST['description'] ?? '')),
             'includes' => trim((string) ($_POST['includes'] ?? '')),
             'process' => trim((string) ($_POST['process'] ?? '')),
-            'price_from' => trim((string) ($_POST['price_from'] ?? '')),
+            'price_from' => $priceFromRaw,
             'duration_min' => trim((string) ($_POST['duration_min'] ?? '')),
             'category_id' => trim((string) ($_POST['category_id'] ?? '')),
             'prices' => $prices,
@@ -283,24 +295,7 @@ class AdminServiceController
             }
         }
 
-        // --- Цены по типам кузова (необязательно, число) ---
-        $prices = [];
-        foreach (car_classes() as $bodyType) {
-            $raw = trim((string) ($_POST['prices'][$bodyType] ?? ''));
-            if ($raw === '') {
-                $prices[$bodyType] = null;
-                continue;
-            }
-            if (filter_var($raw, FILTER_VALIDATE_FLOAT) === false) {
-                $errors[] = 'Цена «' . $bodyType . '» должна быть числом.';
-            } elseif ((float) $raw < 0) {
-                $errors[] = 'Цена «' . $bodyType . '» не может быть отрицательной.';
-            } else {
-                $prices[$bodyType] = (float) $raw;
-            }
-        }
-
-        // --- Базовая «цена от» (используется, если цены по кузовам не заданы) ---
+        // --- Базовая «цена от» (Хэтчбек); остальные цены считаются от неё ---
         $basePrice = null;
         $basePriceRaw = trim((string) ($_POST['price_from'] ?? ''));
         if ($basePriceRaw !== '') {
@@ -313,16 +308,9 @@ class AdminServiceController
             }
         }
 
-        // --- «Цена от» = минимальная из цен по кузовам ---
-        $priceFrom = null;
-        foreach ($prices as $price) {
-            if ($price !== null && ($priceFrom === null || $price < $priceFrom)) {
-                $priceFrom = $price;
-            }
-        }
-        if ($priceFrom === null) {
-            $priceFrom = $basePrice;
-        }
+        // Цены по кузовам всегда рассчитываются на сервере; POST-поля цен игнорируются.
+        $prices = ServicePriceCalculator::calculate($basePrice);
+        $priceFrom = $basePrice !== null ? ServicePriceCalculator::priceFrom($prices) : null;
 
         return [
             'data' => [

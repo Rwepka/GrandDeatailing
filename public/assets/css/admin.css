@@ -740,3 +740,20 @@
     .admin-pagination { flex-direction: column; align-items: flex-start; }
     .admin-pagination__info { order: 3; }
 }
+
+/* Цены по классам кузова: автоматический расчёт от базовой цены */
+.field-hint {
+    margin: -4px 0 14px;
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.field-group input.price-auto {
+    background: #e5e7eb;
+    color: #111827;
+    cursor: default;
+}
+.field-group input.price-auto:focus {
+    outline: none;
+    box-shadow: none;
+}
