@@ -406,6 +406,60 @@ class HolidayPromoService
     }
 
     /**
+     * Удалить номинал сертификата, если по нему ещё не выдавали экземпляры.
+     *
+     * @return array{ok: bool, error?: string}
+     */
+    public static function deleteCertificate(int $certificateId): array
+    {
+        $pdo = Database::connection();
+        $pdo->beginTransaction();
+
+        try {
+            $stmt = $pdo->prepare('SELECT * FROM holiday_certificates WHERE id = ? FOR UPDATE');
+            $stmt->execute([$certificateId]);
+            $certificate = $stmt->fetch();
+
+            if ($certificate === false) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Сертификат не найден.'];
+            }
+
+            $used = $pdo->prepare('SELECT COUNT(*) FROM holiday_participants WHERE certificate_id = ?');
+            $used->execute([$certificateId]);
+            $usedCount = (int) $used->fetchColumn();
+            $alreadyIssued = $usedCount > 0
+                || (int) ($certificate['quantity'] ?? 0) > (int) ($certificate['remaining'] ?? 0);
+
+            if ($alreadyIssued) {
+                $pdo->rollBack();
+                return [
+                    'ok' => false,
+                    'error' => 'Нельзя удалить номинал: по нему уже выданы сертификаты.',
+                ];
+            }
+
+            $delete = $pdo->prepare('DELETE FROM holiday_certificates WHERE id = ?');
+            $delete->execute([$certificateId]);
+            $pdo->commit();
+
+            AuditLog::record(
+                'holiday.certificate.delete',
+                'holiday_certificate',
+                $certificateId,
+                'nominal=' . number_format((float) ($certificate['nominal'] ?? 0), 2, '.', '')
+            );
+            return ['ok' => true];
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('Holiday certificate delete failed: ' . $e->getMessage());
+            return ['ok' => false, 'error' => 'Не удалось удалить сертификат. Попробуйте ещё раз.'];
+        }
+    }
+
+    /**
      * Выдать случайный сертификат участнику.
      *
      * @return array{ok: bool, error?: string, nominal?: float, already?: bool}

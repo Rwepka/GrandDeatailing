@@ -114,6 +114,7 @@ $router->get('/admin/faqs', [AdminFaqController::class, 'index']);
 $router->post('/admin/holiday/settings', [AdminHolidayController::class, 'saveSettings']);
 $router->post('/admin/holiday/participants/{id}/confirm', [AdminHolidayController::class, 'confirmParticipant']);
 $router->post('/admin/holiday/certificates', [AdminHolidayController::class, 'addCertificate']);
+$router->post('/admin/holiday/certificates/{id}/delete', [AdminHolidayController::class, 'deleteCertificate']);
 $router->get('/admin/holiday', [AdminHolidayController::class, 'index']);
 $router->get('/admin/faqs/create', [AdminFaqController::class, 'create']);
 $router->post('/admin/faqs', [AdminFaqController::class, 'store']);

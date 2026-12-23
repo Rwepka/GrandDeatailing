@@ -228,6 +228,7 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                         <th>Количество</th>
                         <th>Остаток</th>
                         <th>Добавлено/обновлено</th>
+                        <th>Действие</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -244,6 +245,15 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                                 <?php endif; ?>
                             </td>
                             <td data-label="Обновлено"><?= e((string) ($certificate['updated_at'] ?? $certificate['created_at'] ?? '')) ?></td>
+                            <td data-label="Действие" class="actions">
+                                <form method="POST"
+                                      action="<?= e(url('/admin/holiday/certificates/' . (int) $certificate['id'] . '/delete')) ?>"
+                                      class="inline-form"
+                                      onsubmit="return confirm('Удалить сертификат?');">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
+                                </form>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>

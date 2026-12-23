@@ -201,6 +201,28 @@ class AdminHolidayController
         redirect('/admin/holiday?tab=certificates');
     }
 
+    public function deleteCertificate(int $id): void
+    {
+        requireAdmin();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            redirect('/admin/holiday?tab=certificates');
+        }
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            http_response_code(419);
+            redirect('/admin/holiday?tab=certificates');
+        }
+
+        $result = HolidayPromoService::deleteCertificate($id);
+        if (!empty($result['ok'])) {
+            setFlash('Сертификат удалён.');
+        } else {
+            setFlash((string) ($result['error'] ?? 'Не удалось удалить сертификат.'));
+        }
+
+        redirect('/admin/holiday?tab=certificates');
+    }
+
     private function render(string $tab): void
     {
         $settings = HolidaySetting::get();
