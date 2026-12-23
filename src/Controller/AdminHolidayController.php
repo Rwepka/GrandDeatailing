@@ -44,6 +44,7 @@ class AdminHolidayController
             'participant_limit' => trim((string) ($_POST['participant_limit'] ?? '50')),
             'starts_at' => trim((string) ($_POST['starts_at'] ?? '')),
             'ends_at' => trim((string) ($_POST['ends_at'] ?? '')),
+            'gifts_open_at' => trim((string) ($_POST['gifts_open_at'] ?? '')),
         ];
 
         $errors = [];
@@ -86,14 +87,24 @@ class AdminHolidayController
         };
         $startsAt = $parseDate($old['starts_at'], 'Дата начала', $errors);
         $endsAt = $parseDate($old['ends_at'], 'Дата окончания', $errors);
+        $giftsOpenAt = $parseDate($old['gifts_open_at'], 'Дата открытия сертификатов', $errors);
 
         if ($startsAt !== null && $endsAt !== null && $startsAt > $endsAt) {
             $errors[] = 'Дата окончания не может быть раньше даты начала.';
+        }
+        if ($startsAt !== null && $giftsOpenAt !== null && $giftsOpenAt < $startsAt) {
+            $errors[] = 'Дата открытия сертификатов не может быть раньше даты начала акции.';
+        }
+        if ($endsAt !== null && $giftsOpenAt !== null && $giftsOpenAt > $endsAt) {
+            $errors[] = 'Дата открытия сертификатов не может быть позже даты окончания акции.';
         }
 
         if ($old['is_active'] === 1) {
             if ($startsAt === null || $endsAt === null) {
                 $errors[] = 'Для включения акции укажите даты начала и окончания.';
+            }
+            if ($giftsOpenAt === null) {
+                $errors[] = 'Для включения акции укажите дату открытия сертификатов.';
             }
             if ($old['title'] === '' || $old['text'] === '') {
                 $errors[] = 'Для включения акции заполните заголовок и текст.';
@@ -117,6 +128,7 @@ class AdminHolidayController
             'participant_limit' => (int) $limit,
             'starts_at' => $startsAt,
             'ends_at' => $endsAt,
+            'gifts_open_at' => $giftsOpenAt,
         ]);
 
         AuditLog::record('holiday.settings.save', 'holiday_settings', 1, 'active=' . $old['is_active']);

@@ -375,6 +375,7 @@ CREATE TABLE holiday_settings (
     participant_limit  INT UNSIGNED     NOT NULL DEFAULT 50,
     starts_at          DATE             NULL,
     ends_at            DATE             NULL,
+    gifts_open_at      DATE             NULL,
     created_at         DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at         DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id)

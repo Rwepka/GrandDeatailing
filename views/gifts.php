@@ -4,10 +4,14 @@
  *
  * @var array<string, mixed>|null $gift
  * @var array<string, mixed> $promo
+ * @var bool $giftOpeningAvailable
+ * @var string|null $giftOpeningDateLabel
  * @var string|null $flash
  */
 $gift = $gift ?? null;
 $promo = $promo ?? [];
+$giftOpeningAvailable = $giftOpeningAvailable ?? true;
+$giftOpeningDateLabel = $giftOpeningDateLabel ?? null;
 $flash = $flash ?? null;
 
 $crumbs = [
@@ -61,6 +65,16 @@ $crumbs = [
                                 <?php $open = false; require BASE_PATH . '/views/partials/holiday-envelope.php'; ?>
                             </div>
                             <p class="gift-next">Администратор должен подтвердить ваш профиль. После подтверждения конверт откроется.</p>
+                        <?php elseif ($status === 'service_done' && !$giftOpeningAvailable): ?>
+                            <h2>Подарок пока закрыт</h2>
+                            <div class="gift-envelope is-closed">
+                                <?php $open = false; require BASE_PATH . '/views/partials/holiday-envelope.php'; ?>
+                            </div>
+                            <p class="gift-next">
+                                <?= $giftOpeningDateLabel !== null
+                                    ? 'Сертификат можно будет открыть с ' . e($giftOpeningDateLabel) . '.'
+                                    : 'Сертификат пока нельзя открыть.' ?>
+                            </p>
                         <?php elseif ($status === 'service_done'): ?>
                             <h2>Ваш подарок готов</h2>
                             <p>Нажмите на конверт, чтобы получить сертификат.</p>

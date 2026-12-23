@@ -26,6 +26,7 @@ class HolidaySetting extends Model
             'participant_limit' => 50,
             'starts_at' => null,
             'ends_at' => null,
+            'gifts_open_at' => null,
         ];
 
         $row = self::find(1);
@@ -39,8 +40,8 @@ class HolidaySetting extends Model
     {
         $stmt = Database::connection()->prepare(
             'INSERT INTO holiday_settings
-                (id, is_active, title, text, min_amount, participant_limit, starts_at, ends_at)
-             VALUES (1, ?, ?, ?, ?, ?, ?, ?)
+                (id, is_active, title, text, min_amount, participant_limit, starts_at, ends_at, gifts_open_at)
+             VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
                 is_active = VALUES(is_active),
                 title = VALUES(title),
@@ -48,7 +49,8 @@ class HolidaySetting extends Model
                 min_amount = VALUES(min_amount),
                 participant_limit = VALUES(participant_limit),
                 starts_at = VALUES(starts_at),
-                ends_at = VALUES(ends_at)'
+                ends_at = VALUES(ends_at),
+                gifts_open_at = VALUES(gifts_open_at)'
         );
 
         $stmt->execute([
@@ -59,6 +61,7 @@ class HolidaySetting extends Model
             (int) ($data['participant_limit'] ?? 50),
             $data['starts_at'] ?? null,
             $data['ends_at'] ?? null,
+            $data['gifts_open_at'] ?? null,
         ]);
     }
 }

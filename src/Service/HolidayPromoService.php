@@ -45,6 +45,27 @@ class HolidayPromoService
         return (int) ($settings['is_active'] ?? 0) === 1 && self::isWithinPeriod($settings);
     }
 
+    /**
+     * Наступила ли дата открытия подарочных конвертов.
+     * Если дата не задана, дополнительного ограничения нет.
+     */
+    public static function isGiftOpeningDateReached(?array $settings = null): bool
+    {
+        $settings = $settings ?? self::settings();
+        $openDate = $settings['gifts_open_at'] ?? null;
+        if (empty($openDate)) {
+            return true;
+        }
+        return date('Y-m-d') >= (string) $openDate;
+    }
+
+    public static function giftOpeningDateLabel(?array $settings = null): ?string
+    {
+        $settings = $settings ?? self::settings();
+        $openDate = $settings['gifts_open_at'] ?? null;
+        return empty($openDate) ? null : date('d.m.Y', strtotime((string) $openDate));
+    }
+
     public static function remainingCertificates(): int
     {
         return HolidayCertificate::remainingTotal();
@@ -424,6 +445,16 @@ class HolidayPromoService
             if (($participant['status'] ?? '') !== 'service_done') {
                 $pdo->rollBack();
                 return ['ok' => false, 'error' => 'Подарок откроется после оказания услуги.'];
+            }
+            if (!self::isGiftOpeningDateReached()) {
+                $pdo->rollBack();
+                $openLabel = self::giftOpeningDateLabel();
+                return [
+                    'ok' => false,
+                    'error' => $openLabel !== null
+                        ? 'Сертификат можно будет открыть с ' . $openLabel . '.'
+                        : 'Сертификат пока нельзя открыть.',
+                ];
             }
             if (!self::isActiveNow()) {
                 $pdo->rollBack();

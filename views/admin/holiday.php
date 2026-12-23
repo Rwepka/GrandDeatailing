@@ -112,9 +112,14 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                     <label for="holiday-end">Дата окончания акции <small>(«Действителен до»)</small></label>
                     <input type="date" name="ends_at" id="holiday-end" value="<?= e((string) ($value['ends_at'] ?? '')) ?>">
                 </div>
+                <div class="field-group">
+                    <label for="holiday-gift-open">Дата открытия сертификатов</label>
+                    <input type="date" name="gifts_open_at" id="holiday-gift-open" value="<?= e((string) ($value['gifts_open_at'] ?? '')) ?>">
+                </div>
             </div>
 
             <p class="holiday-hint">Не подтверждённые администратором участники не входят в лимит и не являются кандидатами на сертификат. Показ блока — только на главной странице в период акции.</p>
+            <p class="holiday-hint">До даты открытия сертификатов подарочный конверт остаётся закрытым даже после оказания услуги. Дата должна входить в период акции.</p>
 
             <button type="submit" class="btn btn-accent">Сохранить</button>
         </form>

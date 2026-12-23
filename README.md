@@ -95,6 +95,7 @@ mysql -u <user> -p <db> < database/migrations/006_booking_master.sql
 mysql -u <user> -p <db> < database/migrations/007_service_content.sql
 mysql -u <user> -p <db> < database/migrations/008_faqs.sql
 mysql -u <user> -p <db> < database/migrations/009_holiday_promo.sql
+mysql -u <user> -p <db> < database/migrations/010_holiday_gift_open_at.sql
 ```
 
 Все миграции идемпотентны (повторный запуск безопасен).
@@ -178,7 +179,7 @@ site/
 │   └── Model/              # User, Booking, Service, ServicePrice, LoginAttempt, AuditLog, Setting, …
 ├── views/                  # layout, admin, cabinet, публичные страницы
 ├── config/                 # config.php (не коммитится) + config.example.php + production-шаблон
-├── database/               # schema.sql, seed.sql, migrations/001–009
+├── database/               # schema.sql, seed.sql, migrations/001–010
 ├── scripts/                # preflight.php, build-release.php, IndexNow, cleanup cron
 ├── storage/                # sessions/, uploads/ (вне веб-корня)
 ├── router.php              # router для встроенного сервера PHP (php -S)

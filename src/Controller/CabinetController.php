@@ -301,6 +301,8 @@ class CabinetController
             'title' => 'Мои подарки',
             'gift' => $gift,
             'promo' => HolidayPromoService::settings(),
+            'giftOpeningAvailable' => HolidayPromoService::isGiftOpeningDateReached(),
+            'giftOpeningDateLabel' => HolidayPromoService::giftOpeningDateLabel(),
             'flash' => flash(),
         ]);
     }

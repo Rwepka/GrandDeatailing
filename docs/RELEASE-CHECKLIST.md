@@ -37,6 +37,7 @@ php scripts/build-release.php /path/to/release
 007_service_content.sql
 008_faqs.sql
 009_holiday_promo.sql
+010_holiday_gift_open_at.sql
 ```
 
 Применять по порядку, **до заливки файлов**. В phpMyAdmin: выбрать БД → вкладка SQL → вставить содержимое файла → выполнить. Через SSH:
@@ -45,6 +46,7 @@ php scripts/build-release.php /path/to/release
 mysql -u <user> -p <db> < database/migrations/007_service_content.sql
 mysql -u <user> -p <db> < database/migrations/008_faqs.sql
 mysql -u <user> -p <db> < database/migrations/009_holiday_promo.sql
+mysql -u <user> -p <db> < database/migrations/010_holiday_gift_open_at.sql
 ```
 
 Проверка:
@@ -53,9 +55,10 @@ mysql -u <user> -p <db> < database/migrations/009_holiday_promo.sql
 SHOW COLUMNS FROM services LIKE 'short_description';
 SHOW TABLES LIKE 'faqs';
 SHOW TABLES LIKE 'holiday%';
+SHOW COLUMNS FROM holiday_settings LIKE 'gifts_open_at';
 ```
 
-Для **чистой** БД: `database/schema.sql`, затем миграции `001`–`009` по порядку. `database/seed.sql` — только демо-данные (категории, услуги, отзывы), на существующем проде его импортировать не нужно; в релизный архив seed не входит.
+Для **чистой** БД: `database/schema.sql`, затем миграции `001`–`010` по порядку. `database/seed.sql` — только демо-данные (категории, услуги, отзывы), на существующем проде его импортировать не нужно; в релизный архив seed не входит.
 
 ## 4. Выкладка
 
@@ -100,4 +103,4 @@ SHOW TABLES LIKE 'holiday%';
 
 1. Вернуть файлы из предыдущего релиза/бэкапа.
 2. При необходимости восстановить БД.
-3. Миграции `007`/`008`/`009` не удалять: они добавочные и не мешают старой версии кода.
+3. Миграции `007`/`008`/`009`/`010` не удалять: они добавочные и не мешают старой версии кода.
