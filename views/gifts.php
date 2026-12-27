@@ -3,12 +3,14 @@
  * Личный кабинет: «Мои подарки».
  *
  * @var array<string, mixed>|null $gift
+ * @var array<int, array<string, mixed>> $certificates
  * @var array<string, mixed> $promo
  * @var bool $giftOpeningAvailable
  * @var string|null $giftOpeningDateLabel
  * @var string|null $flash
  */
 $gift = $gift ?? null;
+$certificates = $certificates ?? [];
 $promo = $promo ?? [];
 $giftOpeningAvailable = $giftOpeningAvailable ?? true;
 $giftOpeningDateLabel = $giftOpeningDateLabel ?? null;
@@ -47,18 +49,27 @@ $crumbs = [
                             <h2>Участие отменено</h2>
                             <p>Подарок по этой заявке недоступен.</p>
                         <?php elseif ($status === 'gift_received'): ?>
-                            <h2>Ваш новогодний подарок</h2>
+                            <h2>Ваши новогодние сертификаты</h2>
                             <?php
-                            $nominal = (float) ($gift['gift_amount'] ?? 0);
                             $validUntil = $promo['ends_at'] ?? null;
                             $certificateClient = trim((string) ($gift['client_name'] ?? ''));
                             if ($certificateClient === '') {
                                 $certificateClient = (string) (auth()['name'] ?? '');
                             }
-                            $certificateNumber = str_pad((string) ((int) ($gift['id'] ?? 0)), 6, '0', STR_PAD_LEFT);
-                            require BASE_PATH . '/views/partials/holiday-certificate.php';
+                            $certificateList = $certificates ?? [];
                             ?>
-                            <p class="gift-next">Подарок сохранён в личном кабинете. Покажите сертификат администратору при оказании услуги.</p>
+                            <?php if ($certificateList === []): ?>
+                                <p>Сертификаты появятся здесь после открытия конверта.</p>
+                            <?php else: ?>
+                                <?php foreach ($certificateList as $certificate): ?>
+                                    <?php
+                                    $nominal = (float) ($certificate['nominal'] ?? 0);
+                                    $certificateNumber = (string) ($certificate['serial'] ?? '');
+                                    require BASE_PATH . '/views/partials/holiday-certificate.php';
+                                    ?>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                            <p class="gift-next">Назовите ID сертификата, ваше имя и телефон администратору при оплате. Сертификат можно передать другому человеку — скидку проведут по ID, имени и телефону владельца.</p>
                         <?php elseif (!$verified): ?>
                             <h2>Подарок ожидает подтверждения</h2>
                             <div class="gift-envelope is-closed">

@@ -67,11 +67,14 @@ php -S localhost:8000 -t public router.php
 ### Через консоль (mysql CLI)
 
 ```bash
-# 1. Импортировать схему — она сама создаёт БД grand_detailing и все таблицы
-mysql -u root -p < database/schema.sql
+# 1. Создать базу (schema.sql содержит только таблицы, CREATE DATABASE в нём нет)
+mysql -u root -p -e "CREATE DATABASE IF NOT EXISTS grand_detailing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
 
-# 2. Импортировать тестовые данные (опционально)
-mysql -u root -p < database/seed.sql
+# 2. Импортировать схему
+mysql -u root -p grand_detailing < database/schema.sql
+
+# 3. Импортировать тестовые данные (опционально)
+mysql -u root -p grand_detailing < database/seed.sql
 ```
 
 Команды выполняются из папки `site/`.
@@ -96,6 +99,7 @@ mysql -u <user> -p <db> < database/migrations/007_service_content.sql
 mysql -u <user> -p <db> < database/migrations/008_faqs.sql
 mysql -u <user> -p <db> < database/migrations/009_holiday_promo.sql
 mysql -u <user> -p <db> < database/migrations/010_holiday_gift_open_at.sql
+mysql -u <user> -p <db> < database/migrations/011_holiday_certificate_instances.sql
 ```
 
 Все миграции идемпотентны (повторный запуск безопасен).
@@ -179,7 +183,7 @@ site/
 │   └── Model/              # User, Booking, Service, ServicePrice, LoginAttempt, AuditLog, Setting, …
 ├── views/                  # layout, admin, cabinet, публичные страницы
 ├── config/                 # config.php (не коммитится) + config.example.php + production-шаблон
-├── database/               # schema.sql, seed.sql, migrations/001–010
+├── database/               # schema.sql, seed.sql, migrations/001–011
 ├── scripts/                # preflight.php, build-release.php, IndexNow, cleanup cron
 ├── storage/                # sessions/, uploads/ (вне веб-корня)
 ├── router.php              # router для встроенного сервера PHP (php -S)

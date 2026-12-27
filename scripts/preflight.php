@@ -109,7 +109,7 @@ if ($pdo instanceof PDO) {
         $add('Список таблиц', false, 'не удалось прочитать SHOW TABLES');
     }
 
-    foreach (['services', 'service_prices', 'faqs', 'bookings', 'holiday_settings', 'holiday_certificates', 'holiday_participants'] as $table) {
+    foreach (['services', 'service_prices', 'faqs', 'bookings', 'holiday_settings', 'holiday_certificates', 'holiday_participants', 'holiday_gift_certificates', 'holiday_amount_ranges'] as $table) {
         $add('Таблица ' . $table, in_array($table, $tables, true), in_array($table, $tables, true) ? 'есть' : 'нет');
     }
 

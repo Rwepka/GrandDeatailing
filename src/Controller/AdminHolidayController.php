@@ -5,14 +5,16 @@ namespace App\Controller;
 
 use App\Core\View;
 use App\Model\AuditLog;
+use App\Model\HolidayAmountRange;
 use App\Model\HolidayCertificate;
+use App\Model\HolidayGiftCertificate;
 use App\Model\HolidayParticipant;
 use App\Model\HolidaySetting;
 use App\Service\HolidayPromoService;
 
 class AdminHolidayController
 {
-    private const TABS = ['settings', 'participants', 'registered', 'certificates'];
+    private const TABS = ['settings', 'participants', 'registered', 'certificates', 'redeem'];
 
     public function index(): void
     {
@@ -21,7 +23,17 @@ class AdminHolidayController
         if (!in_array($tab, self::TABS, true)) {
             $tab = 'settings';
         }
-        $this->render($tab);
+
+        $lookupSerial = '';
+        $lookupCertificate = null;
+        if ($tab === 'redeem') {
+            $lookupSerial = trim((string) ($_GET['serial'] ?? ''));
+            if ($lookupSerial !== '') {
+                $lookupCertificate = HolidayGiftCertificate::findBySerialWithOwner(mb_strtoupper($lookupSerial));
+            }
+        }
+
+        $this->render($tab, $lookupSerial, $lookupCertificate);
     }
 
     public function saveSettings(): void
@@ -223,12 +235,111 @@ class AdminHolidayController
         redirect('/admin/holiday?tab=certificates');
     }
 
-    private function render(string $tab): void
+    public function addRange(): void
+    {
+        requireAdmin();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            redirect('/admin/holiday?tab=certificates');
+        }
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            http_response_code(419);
+            redirect('/admin/holiday?tab=certificates');
+        }
+
+        $minRaw = str_replace(',', '.', trim((string) ($_POST['min_amount'] ?? '')));
+        $countRaw = trim((string) ($_POST['certificates_count'] ?? ''));
+        $minAmount = filter_var($minRaw, FILTER_VALIDATE_FLOAT);
+        $count = filter_var($countRaw, FILTER_VALIDATE_INT);
+
+        if ($minAmount === false || $minAmount < 0) {
+            setFlash('Укажите корректную сумму от.');
+            redirect('/admin/holiday?tab=certificates');
+        }
+        if ($count === false || $count < 1) {
+            setFlash('Количество сертификатов должно быть целым числом больше 0.');
+            redirect('/admin/holiday?tab=certificates');
+        }
+
+        try {
+            HolidayAmountRange::create((float) $minAmount, (int) $count);
+            AuditLog::record('holiday.range.add', 'holiday_amount_range', 0, 'min=' . $minAmount . ', count=' . $count);
+            setFlash('Диапазон добавлен.');
+        } catch (\PDOException $e) {
+            // Уникальный min_amount: диапазон с такой суммой уже есть.
+            setFlash('Диапазон с такой суммой уже существует.');
+        } catch (\Throwable $e) {
+            error_log('Holiday range add failed: ' . $e->getMessage());
+            setFlash('Не удалось добавить диапазон. Попробуйте ещё раз.');
+        }
+
+        redirect('/admin/holiday?tab=certificates');
+    }
+
+    public function deleteRange(int $id): void
+    {
+        requireAdmin();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            redirect('/admin/holiday?tab=certificates');
+        }
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            http_response_code(419);
+            redirect('/admin/holiday?tab=certificates');
+        }
+
+        $stmt = \App\Core\Database::connection()->prepare('DELETE FROM holiday_amount_ranges WHERE id = ?');
+        $stmt->execute([$id]);
+        AuditLog::record('holiday.range.delete', 'holiday_amount_range', $id);
+        setFlash('Диапазон удалён.');
+
+        redirect('/admin/holiday?tab=certificates');
+    }
+
+    public function redeemCertificate(): void
+    {
+        requireAdmin();
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+            redirect('/admin/holiday?tab=redeem');
+        }
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            http_response_code(419);
+            redirect('/admin/holiday?tab=redeem');
+        }
+
+        $result = HolidayPromoService::redeemCertificate(
+            (string) ($_POST['serial'] ?? ''),
+            (int) auth()['id']
+        );
+
+        if (!empty($result['ok'])) {
+            setFlash(
+                'Списан сертификат на ' . price((float) ($result['nominal'] ?? 0), '')
+                . ' — ' . (string) ($result['client_name'] ?? '')
+            );
+        } else {
+            setFlash((string) ($result['error'] ?? 'Не удалось списать сертификат.'));
+        }
+
+        redirect('/admin/holiday?tab=redeem');
+    }
+
+    private function render(string $tab, string $lookupSerial = '', ?array $lookupCertificate = null): void
     {
         $settings = HolidaySetting::get();
         $participants = HolidayParticipant::allWithUser();
         $registered = HolidayParticipant::registeredVerified();
         $certificates = HolidayCertificate::all();
+        $ranges = HolidayAmountRange::allOrdered();
+        $redeemedPagination = admin_paginate(HolidayGiftCertificate::redeemedAll());
+
+        $certCounts = [];
+        foreach ($registered as $participant) {
+            $certCounts[(int) $participant['id']] = count(
+                HolidayGiftCertificate::forParticipant((int) $participant['id'])
+            );
+        }
 
         $errors = $_SESSION['holiday_errors'] ?? [];
         $old = $_SESSION['holiday_old'] ?? [];
@@ -246,12 +357,18 @@ class AdminHolidayController
             'participants' => $participants,
             'registered' => $registered,
             'certificates' => $certificates,
+            'ranges' => $ranges,
+            'certCounts' => $certCounts,
+            'redeemedPagination' => $redeemedPagination,
+            'lookupSerial' => $lookupSerial,
+            'lookupCertificate' => $lookupCertificate,
             'counts' => [
                 'confirmed' => HolidayParticipant::countConfirmed(),
                 'unconfirmed' => HolidayParticipant::countUnconfirmed(),
                 'active' => HolidayParticipant::countActive(),
                 'cert_total' => HolidayCertificate::totalQuantity(),
                 'cert_remaining' => HolidayCertificate::remainingTotal(),
+                'cert_redeemed' => HolidayGiftCertificate::countRedeemed(),
             ],
             'tempPassword' => $tempPassword,
             'flash' => flash(),

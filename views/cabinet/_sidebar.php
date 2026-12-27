@@ -6,8 +6,12 @@ $items = [
     'cars'     => ['Мои автомобили', '/cabinet/cars'],
     'profile'  => ['Профиль и скидки', '/cabinet/profile'],
     'security' => ['Безопасность', '/cabinet/security'],
-    'gifts'    => ['Мои подарки', '/cabinet/gifts'],
 ];
+
+// Пункт «Мои подарки» виден только пока акция активна (галочка + период).
+if (\App\Service\HolidayPromoService::isActiveNow()) {
+    $items['gifts'] = ['Мои подарки', '/cabinet/gifts'];
+}
 ?>
 <aside class="cabinet-sidebar">
     <nav class="cabinet-menu" aria-label="Меню кабинета">

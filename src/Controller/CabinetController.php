@@ -294,12 +294,19 @@ class CabinetController
     public function gifts(): void
     {
         requireAuth();
+
+        // Акция неактивна (галочка выключена или истёк период) — вкладка недоступна.
+        if (!HolidayPromoService::isActiveNow()) {
+            redirect('/cabinet');
+        }
+
         $user = auth();
         $gift = HolidayPromoService::giftForUser((int) $user['id']);
 
         View::render('gifts', [
             'title' => 'Мои подарки',
             'gift' => $gift,
+            'certificates' => HolidayPromoService::certificatesForUser((int) $user['id']),
             'promo' => HolidayPromoService::settings(),
             'giftOpeningAvailable' => HolidayPromoService::isGiftOpeningDateReached(),
             'giftOpeningDateLabel' => HolidayPromoService::giftOpeningDateLabel(),
@@ -321,7 +328,12 @@ class CabinetController
 
         $result = HolidayPromoService::claimGift($id, (int) auth()['id']);
         if (!empty($result['ok'])) {
-            setFlash('Подарок получен.');
+            $count = (int) ($result['count'] ?? 1);
+            $message = 'Получено сертификатов: ' . $count . '.';
+            if (!empty($result['shortage'])) {
+                $message .= ' Сертификаты в пуле закончились раньше — обратитесь к администратору.';
+            }
+            setFlash($message);
         } else {
             setFlash((string) ($result['error'] ?? 'Не удалось получить подарок.'));
         }

@@ -161,14 +161,18 @@ class HolidayParticipant extends Model
         $stmt->execute([$id]);
     }
 
-    public static function markGiftReceived(int $id, int $certificateId, float $amount): void
+    /**
+     * Отметить, что подарок получен. Сами сертификаты хранятся
+     * в holiday_gift_certificates; колонки certificate_id/gift_amount устарели.
+     */
+    public static function markGiftReceived(int $id): void
     {
         $stmt = Database::connection()->prepare(
             'UPDATE holiday_participants
-             SET status = "gift_received", certificate_id = ?, gift_amount = ?, gift_received_at = NOW()
+             SET status = "gift_received", gift_received_at = NOW()
              WHERE id = ?'
         );
-        $stmt->execute([$certificateId, $amount, $id]);
+        $stmt->execute([$id]);
     }
 
     public static function countConfirmed(): int

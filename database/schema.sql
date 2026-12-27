@@ -436,3 +436,41 @@ CREATE TABLE holiday_participants (
   DEFAULT CHARACTER SET = utf8mb4
   COLLATE = utf8mb4_unicode_ci
   COMMENT = 'Участники новогодней акции';
+
+-- ---------------------------------------------------------------------
+-- Выданные экземпляры сертификатов (уникальный serial для списания)
+-- ---------------------------------------------------------------------
+CREATE TABLE holiday_gift_certificates (
+    id             INT UNSIGNED     NOT NULL AUTO_INCREMENT,
+    participant_id INT UNSIGNED     NOT NULL,
+    nominal        DECIMAL(10, 2)   NOT NULL,
+    serial         VARCHAR(20)      NOT NULL,
+    status         ENUM('active', 'redeemed') NOT NULL DEFAULT 'active',
+    redeemed_at    DATETIME         NULL,
+    redeemed_by    INT UNSIGNED     NULL,
+    created_at     DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_holiday_gift_certificates_serial (serial),
+    KEY idx_holiday_gift_certificates_participant (participant_id),
+    CONSTRAINT fk_hgc_participant FOREIGN KEY (participant_id) REFERENCES holiday_participants (id) ON DELETE CASCADE,
+    CONSTRAINT fk_hgc_redeemed_by FOREIGN KEY (redeemed_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE = InnoDB
+  DEFAULT CHARACTER SET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = 'Выданные экземпляры новогодних сертификатов';
+
+-- ---------------------------------------------------------------------
+-- Диапазоны суммы заявки → количество выдаваемых сертификатов
+-- ---------------------------------------------------------------------
+CREATE TABLE holiday_amount_ranges (
+    id                 INT UNSIGNED   NOT NULL AUTO_INCREMENT,
+    min_amount         DECIMAL(10, 2) NOT NULL,
+    certificates_count INT UNSIGNED   NOT NULL DEFAULT 1,
+    sort_order         INT            NOT NULL DEFAULT 0,
+    created_at         DATETIME       NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_holiday_amount_ranges_min (min_amount)
+) ENGINE = InnoDB
+  DEFAULT CHARACTER SET = utf8mb4
+  COLLATE = utf8mb4_unicode_ci
+  COMMENT = 'Диапазоны суммы заявки → количество сертификатов';

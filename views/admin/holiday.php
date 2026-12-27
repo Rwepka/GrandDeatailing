@@ -9,6 +9,11 @@
  * @var array<int, array<string, mixed>> $participants
  * @var array<int, array<string, mixed>> $registered
  * @var array<int, array<string, mixed>> $certificates
+ * @var array<int, array<string, mixed>> $ranges
+ * @var array<int, int> $certCounts
+ * @var array<string, mixed> $redeemedPagination
+ * @var string $lookupSerial
+ * @var array<string, mixed>|null $lookupCertificate
  * @var array<string, int> $counts
  * @var array{phone: string, password: string}|null $tempPassword
  * @var string|null $flash
@@ -20,6 +25,11 @@ $errors = $errors ?? [];
 $participants = $participants ?? [];
 $registered = $registered ?? [];
 $certificates = $certificates ?? [];
+$ranges = $ranges ?? [];
+$certCounts = $certCounts ?? [];
+$redeemedPagination = $redeemedPagination ?? ['items' => [], 'total' => 0, 'page' => 1, 'per_page' => 10, 'pages' => 1, 'from' => 0, 'to' => 0];
+$lookupSerial = $lookupSerial ?? '';
+$lookupCertificate = $lookupCertificate ?? null;
 $counts = $counts ?? [];
 $tempPassword = $tempPassword ?? null;
 $flash = $flash ?? null;
@@ -33,6 +43,7 @@ $tabs = [
     'participants' => 'Участники',
     'registered' => 'Зарегистрированные',
     'certificates' => 'Сертификаты',
+    'redeem' => 'Списание сертификатов',
 ];
 $value = $old !== [] ? $old : $settings;
 $isActive = (int) ($value['is_active'] ?? 0) === 1;
@@ -199,7 +210,7 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                     <div>
                         <span class="badge badge-<?= e($status) ?>"><?= e($statusLabels[$status] ?? $status) ?></span>
                         <?php if ($status === 'gift_received'): ?>
-                            <span>Номинал: <?= e(price((float) ($participant['gift_amount'] ?? 0), '')) ?></span>
+                            <span>Сертификатов: <?= e((string) ($certCounts[(int) $participant['id']] ?? 0)) ?></span>
                         <?php endif; ?>
                     </div>
                     <div>
@@ -211,6 +222,57 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
         </ol>
     <?php endif; ?>
 <?php elseif ($tab === 'certificates'): ?>
+    <div class="card">
+        <h2>Диапазоны сумм</h2>
+        <p class="holiday-hint">Сколько сертификатов получит клиент при открытии конверта. Срабатывает диапазон с максимальной суммой «от», не превышающей сумму завершённой заявки. Если диапазоны не заданы — выдаётся один сертификат.</p>
+        <?php if ($ranges === []): ?>
+            <p>Диапазоны не заданы — каждому участнику выдаётся один сертификат.</p>
+        <?php else: ?>
+            <div class="table-responsive admin-cards-wrap">
+                <table class="admin-table admin-table-cards">
+                    <thead>
+                        <tr>
+                            <th>Сумма заявки от</th>
+                            <th>Сертификатов</th>
+                            <th>Действие</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($ranges as $range): ?>
+                            <tr>
+                                <td data-label="Сумма от"><?= e(price((float) ($range['min_amount'] ?? 0), '')) ?></td>
+                                <td data-label="Сертификатов"><?= e((string) ($range['certificates_count'] ?? 0)) ?></td>
+                                <td data-label="Действие" class="actions">
+                                    <form method="POST"
+                                          action="<?= e(url('/admin/holiday/ranges/' . (int) $range['id'] . '/delete')) ?>"
+                                          class="inline-form"
+                                          onsubmit="return confirm('Удалить диапазон?');">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="btn btn-danger btn-sm">Удалить</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+        <form method="POST" action="<?= e(url('/admin/holiday/ranges')) ?>" class="holiday-range-form">
+            <?= csrf_field() ?>
+            <div class="field-group">
+                <label for="range-min">Сумма заявки от, ₽</label>
+                <input type="number" name="min_amount" id="range-min" min="0" step="0.01" required>
+            </div>
+            <div class="field-group">
+                <label for="range-count">Сертификатов</label>
+                <input type="number" name="certificates_count" id="range-count" min="1" step="1" required>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-accent">Добавить диапазон</button>
+            </div>
+        </form>
+    </div>
+
     <div class="holiday-counter">
         <strong>Всего сертификатов: <?= e((string) ($counts['cert_total'] ?? 0)) ?></strong>
         <span>Осталось: <?= e((string) ($counts['cert_remaining'] ?? 0)) ?></span>
@@ -281,4 +343,94 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
             </form>
         </div>
     </div>
+<?php elseif ($tab === 'redeem'): ?>
+    <div class="card">
+        <h2>Списать сертификат</h2>
+        <p class="holiday-hint">Клиент называет ID сертификата. Введите его — данные владельца отобразятся ниже. Сверьте их с клиентом и подтвердите списание. Списанный сертификат нельзя использовать повторно.</p>
+        <form method="GET" action="<?= e(url('/admin/holiday')) ?>" class="holiday-redeem-lookup">
+            <input type="hidden" name="tab" value="redeem">
+            <div class="field-group">
+                <label for="redeem-serial">ID сертификата</label>
+                <input type="text" name="serial" id="redeem-serial" placeholder="NY-000123" value="<?= e($lookupSerial ?? '') ?>" required>
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-outline">Найти</button>
+            </div>
+        </form>
+    </div>
+
+    <?php
+    $lookupSerial = $lookupSerial ?? '';
+    $lookupCertificate = $lookupCertificate ?? null;
+    ?>
+    <?php if ($lookupSerial !== ''): ?>
+        <?php if ($lookupCertificate === null): ?>
+            <div class="form-errors" role="alert">Сертификат с ID «<?= e($lookupSerial) ?>» не найден.</div>
+        <?php else: ?>
+            <?php $alreadyRedeemed = ($lookupCertificate['status'] ?? '') === 'redeemed'; ?>
+            <div class="card">
+                <h2>Сертификат <?= e((string) ($lookupCertificate['serial'] ?? '')) ?></h2>
+                <div class="holiday-counter">
+                    <strong>Номинал: <?= e(price((float) ($lookupCertificate['nominal'] ?? 0), '')) ?></strong>
+                    <?php if ($alreadyRedeemed): ?>
+                        <span class="badge badge-cancelled">Списан <?= e(date('d.m.Y H:i', strtotime((string) ($lookupCertificate['redeemed_at'] ?? '')))) ?></span>
+                    <?php else: ?>
+                        <span class="badge badge-done">Активен</span>
+                    <?php endif; ?>
+                </div>
+                <p>
+                    Владелец: <strong><?= e((string) ($lookupCertificate['client_name'] ?? '')) ?></strong><br>
+                    Телефон: <strong><?= e((string) ($lookupCertificate['phone'] ?? '')) ?></strong>
+                </p>
+                <?php if ($alreadyRedeemed): ?>
+                    <p class="holiday-hint">Этот сертификат уже списан и не может быть использован повторно.</p>
+                <?php else: ?>
+                    <form method="POST" action="<?= e(url('/admin/holiday/certificates/redeem')) ?>" class="inline-form">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="serial" value="<?= e((string) ($lookupCertificate['serial'] ?? '')) ?>">
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-accent" onclick="return confirm('Списать сертификат <?= e((string) ($lookupCertificate['serial'] ?? '')) ?> на <?= e(price((float) ($lookupCertificate['nominal'] ?? 0), '')) ?>?');">Списать</button>
+                        </div>
+                    </form>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
+
+    <div class="holiday-counter">
+        <strong>Списано сертификатов: <?= e((string) ($counts['cert_redeemed'] ?? 0)) ?></strong>
+    </div>
+    <?php if (($redeemedPagination['items'] ?? []) === []): ?>
+        <p>Списаний пока нет.</p>
+    <?php else: ?>
+        <?= admin_render_pagination($redeemedPagination) ?>
+        <div class="table-responsive admin-cards-wrap">
+            <table class="admin-table admin-table-cards">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Номинал</th>
+                        <th>Владелец</th>
+                        <th>Списан</th>
+                        <th>Кем</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($redeemedPagination['items'] as $entry): ?>
+                        <tr>
+                            <td data-label="ID"><?= e((string) ($entry['serial'] ?? '')) ?></td>
+                            <td data-label="Номинал"><?= e(price((float) ($entry['nominal'] ?? 0), '')) ?></td>
+                            <td data-label="Владелец">
+                                <?= e((string) ($entry['client_name'] ?? '')) ?><br>
+                                <small><?= e((string) ($entry['phone'] ?? '')) ?></small>
+                            </td>
+                            <td data-label="Списан"><?= e((string) ($entry['redeemed_at'] ?? '')) ?></td>
+                            <td data-label="Кем"><?= e((string) ($entry['redeemed_by_name'] ?? '—')) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?= admin_render_pagination($redeemedPagination) ?>
+    <?php endif; ?>
 <?php endif; ?>

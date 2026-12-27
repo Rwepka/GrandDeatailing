@@ -6,7 +6,9 @@ namespace App\Service;
 use App\Core\Database;
 use App\Model\AuditLog;
 use App\Model\Booking;
+use App\Model\HolidayAmountRange;
 use App\Model\HolidayCertificate;
+use App\Model\HolidayGiftCertificate;
 use App\Model\HolidayParticipant;
 use App\Model\HolidaySetting;
 use App\Model\User;
@@ -460,9 +462,21 @@ class HolidayPromoService
     }
 
     /**
-     * Выдать случайный сертификат участнику.
+     * Количество сертификатов для суммы завершённой заявки.
+     * Срабатывает диапазон с максимальным min_amount ≤ сумме;
+     * если диапазоны не настроены или сумма ниже всех — минимум один.
+     */
+    public static function certificatesCountForAmount(float $amount): int
+    {
+        $count = HolidayAmountRange::countForAmount($amount);
+        return max(1, $count);
+    }
+
+    /**
+     * Выдать сертификаты участнику: по одному экземпляру на каждый
+     * положенный сертификат, номинал — случайный из остатков пула.
      *
-     * @return array{ok: bool, error?: string, nominal?: float, already?: bool}
+     * @return array{ok: bool, error?: string, count?: int, shortage?: bool, already?: bool}
      */
     public static function claimGift(int $participantId, int $userId): array
     {
@@ -490,7 +504,12 @@ class HolidayPromoService
             }
             if (($participant['status'] ?? '') === 'gift_received') {
                 $pdo->commit();
-                return ['ok' => true, 'nominal' => (float) ($participant['gift_amount'] ?? 0), 'already' => true];
+                return [
+                    'ok' => true,
+                    'count' => count(HolidayGiftCertificate::forParticipant($participantId)),
+                    'shortage' => false,
+                    'already' => true,
+                ];
             }
             if (empty($participant['user_verified_at'])) {
                 $pdo->rollBack();
@@ -515,56 +534,71 @@ class HolidayPromoService
                 return ['ok' => false, 'error' => 'Срок акции истёк.'];
             }
 
-            $certs = $pdo->query(
-                'SELECT id, nominal, remaining
-                 FROM holiday_certificates
-                 WHERE remaining > 0
-                 ORDER BY id
-                 FOR UPDATE'
-            )->fetchAll();
+            $wanted = self::certificatesCountForAmount((float) ($participant['amount'] ?? 0));
 
-            if ($certs === []) {
-                $pdo->rollBack();
-                return ['ok' => false, 'error' => 'Сертификаты закончились. Обратитесь к администратору.'];
-            }
+            $issued = 0;
+            $shortage = false;
+            for ($i = 0; $i < $wanted; $i++) {
+                $certs = $pdo->query(
+                    'SELECT id, nominal, remaining
+                     FROM holiday_certificates
+                     WHERE remaining > 0
+                     ORDER BY id
+                     FOR UPDATE'
+                )->fetchAll();
 
-            $total = 0;
-            foreach ($certs as $cert) {
-                $total += (int) $cert['remaining'];
-            }
-            if ($total <= 0) {
-                $pdo->rollBack();
-                return ['ok' => false, 'error' => 'Сертификаты закончились. Обратитесь к администратору.'];
-            }
-
-            $pick = random_int(1, $total);
-            $chosen = null;
-            foreach ($certs as $cert) {
-                $pick -= (int) $cert['remaining'];
-                if ($pick <= 0) {
-                    $chosen = $cert;
+                $total = 0;
+                foreach ($certs as $cert) {
+                    $total += (int) $cert['remaining'];
+                }
+                if ($total <= 0) {
+                    // Пул закончился раньше, чем выдали все положенные.
+                    $shortage = true;
                     break;
                 }
-            }
-            if ($chosen === null) {
-                $pdo->rollBack();
-                return ['ok' => false, 'error' => 'Не удалось выбрать сертификат. Попробуйте ещё раз.'];
+
+                $pick = random_int(1, $total);
+                $chosen = null;
+                foreach ($certs as $cert) {
+                    $pick -= (int) $cert['remaining'];
+                    if ($pick <= 0) {
+                        $chosen = $cert;
+                        break;
+                    }
+                }
+                if ($chosen === null) {
+                    $pdo->rollBack();
+                    return ['ok' => false, 'error' => 'Не удалось выбрать сертификат. Попробуйте ещё раз.'];
+                }
+
+                $dec = $pdo->prepare(
+                    'UPDATE holiday_certificates SET remaining = remaining - 1 WHERE id = ? AND remaining > 0'
+                );
+                $dec->execute([(int) $chosen['id']]);
+                if ($dec->rowCount() !== 1) {
+                    $pdo->rollBack();
+                    return ['ok' => false, 'error' => 'Не удалось зарезервировать сертификат. Попробуйте ещё раз.'];
+                }
+
+                HolidayGiftCertificate::createForParticipant($participantId, (float) $chosen['nominal']);
+                $issued++;
             }
 
-            $dec = $pdo->prepare(
-                'UPDATE holiday_certificates SET remaining = remaining - 1 WHERE id = ? AND remaining > 0'
-            );
-            $dec->execute([(int) $chosen['id']]);
-            if ($dec->rowCount() !== 1) {
+            if ($issued === 0) {
                 $pdo->rollBack();
-                return ['ok' => false, 'error' => 'Не удалось зарезервировать сертификат. Попробуйте ещё раз.'];
+                return ['ok' => false, 'error' => 'Сертификаты закончились. Обратитесь к администратору.'];
             }
 
-            HolidayParticipant::markGiftReceived($participantId, (int) $chosen['id'], (float) $chosen['nominal']);
+            HolidayParticipant::markGiftReceived($participantId);
             $pdo->commit();
 
-            AuditLog::record('holiday.gift.issue', 'holiday_participant', $participantId, 'nominal=' . $chosen['nominal']);
-            return ['ok' => true, 'nominal' => (float) $chosen['nominal'], 'already' => false];
+            AuditLog::record(
+                'holiday.gift.issue',
+                'holiday_participant',
+                $participantId,
+                'issued=' . $issued . ($shortage ? ' SHORTAGE' : '')
+            );
+            return ['ok' => true, 'count' => $issued, 'shortage' => $shortage, 'already' => false];
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -572,6 +606,88 @@ class HolidayPromoService
             error_log('Holiday gift claim failed: ' . $e->getMessage());
             return ['ok' => false, 'error' => 'Не удалось получить подарок. Попробуйте ещё раз.'];
         }
+    }
+
+    /**
+     * Списать сертификат в ателье: админ вводит только serial, данные
+     * владельца сверяет визуально. Повторное списание невозможно
+     * (UPDATE с условием status).
+     *
+     * @return array{ok: bool, error?: string, nominal?: float, client_name?: string, redeemed_at?: string}
+     */
+    public static function redeemCertificate(string $serial, int $adminUserId): array
+    {
+        $serial = mb_strtoupper(trim($serial));
+        if ($serial === '') {
+            return ['ok' => false, 'error' => 'Укажите ID сертификата.'];
+        }
+
+        $pdo = Database::connection();
+        $pdo->beginTransaction();
+
+        try {
+            $stmt = $pdo->prepare(
+                'SELECT hgc.*, hp.client_name, hp.phone
+                 FROM holiday_gift_certificates hgc
+                 JOIN holiday_participants hp ON hp.id = hgc.participant_id
+                 WHERE hgc.serial = ?
+                 FOR UPDATE'
+            );
+            $stmt->execute([$serial]);
+            $certificate = $stmt->fetch();
+
+            if ($certificate === false) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Сертификат с таким ID не найден.'];
+            }
+            if (($certificate['status'] ?? '') === 'redeemed') {
+                $pdo->rollBack();
+                return [
+                    'ok' => false,
+                    'error' => 'Сертификат уже списан ' . date('d.m.Y H:i', strtotime((string) $certificate['redeemed_at'])) . '.',
+                ];
+            }
+
+            if (!HolidayGiftCertificate::markRedeemed((int) $certificate['id'], $adminUserId)) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Сертификат уже списан. Обновите страницу.'];
+            }
+
+            $pdo->commit();
+
+            AuditLog::record(
+                'holiday.certificate.redeem',
+                'holiday_gift_certificate',
+                (int) $certificate['id'],
+                'serial=' . $serial . ', nominal=' . ($certificate['nominal'] ?? '0')
+            );
+            return [
+                'ok' => true,
+                'nominal' => (float) ($certificate['nominal'] ?? 0),
+                'client_name' => (string) ($certificate['client_name'] ?? ''),
+                'redeemed_at' => date('d.m.Y H:i'),
+            ];
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('Holiday certificate redeem failed: ' . $e->getMessage());
+            return ['ok' => false, 'error' => 'Не удалось списать сертификат. Попробуйте ещё раз.'];
+        }
+    }
+
+    /**
+     * Сертификаты текущего пользователя (для ЛК).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function certificatesForUser(int $userId): array
+    {
+        $participant = HolidayParticipant::findForUser($userId);
+        if ($participant === null) {
+            return [];
+        }
+        return HolidayGiftCertificate::forParticipant((int) $participant['id']);
     }
 
     /**
