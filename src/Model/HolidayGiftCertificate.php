@@ -79,6 +79,22 @@ class HolidayGiftCertificate extends Model
         return $stmt->rowCount() === 1;
     }
 
+    /**
+     * Перевести все активные экземпляры в статус 'expired'
+     * (вызывается cron-скриптом после даты окончания акции).
+     *
+     * @return int количество истёкших экземпляров
+     */
+    public static function expireAllActive(): int
+    {
+        $stmt = Database::connection()->query(
+            'UPDATE holiday_gift_certificates
+             SET status = "expired", expired_at = NOW()
+             WHERE status = "active"'
+        );
+        return $stmt->rowCount();
+    }
+
     public static function countRedeemed(): int
     {
         $stmt = Database::connection()->query(
@@ -87,8 +103,16 @@ class HolidayGiftCertificate extends Model
         return (int) $stmt->fetchColumn();
     }
 
+    public static function countExpired(): int
+    {
+        $stmt = Database::connection()->query(
+            'SELECT COUNT(*) FROM holiday_gift_certificates WHERE status = "expired"'
+        );
+        return (int) $stmt->fetchColumn();
+    }
+
     /**
-     * Журнал списаний (новые сверху).
+     * Журнал списаний и истёкших (новые сверху).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -99,8 +123,8 @@ class HolidayGiftCertificate extends Model
              FROM holiday_gift_certificates hgc
              JOIN holiday_participants hp ON hp.id = hgc.participant_id
              LEFT JOIN users u ON u.id = hgc.redeemed_by
-             WHERE hgc.status = "redeemed"
-             ORDER BY hgc.redeemed_at DESC, hgc.id DESC'
+             WHERE hgc.status IN ("redeemed", "expired")
+             ORDER BY COALESCE(hgc.redeemed_at, hgc.expired_at) DESC, hgc.id DESC'
         );
         return $stmt->fetchAll();
     }

@@ -622,6 +622,13 @@ class HolidayPromoService
             return ['ok' => false, 'error' => 'Укажите ID сертификата.'];
         }
 
+        // После даты окончания акции сертификаты недействительны:
+        // активные переводит в 'expired' cron scripts/holiday_expire_certificates.php.
+        $endsAt = self::settings()['ends_at'] ?? null;
+        if (!empty($endsAt) && date('Y-m-d') > (string) $endsAt) {
+            return ['ok' => false, 'error' => 'Срок действия сертификатов истёк ' . date('d.m.Y', strtotime((string) $endsAt)) . '.'];
+        }
+
         $pdo = Database::connection();
         $pdo->beginTransaction();
 
@@ -646,6 +653,10 @@ class HolidayPromoService
                     'ok' => false,
                     'error' => 'Сертификат уже списан ' . date('d.m.Y H:i', strtotime((string) $certificate['redeemed_at'])) . '.',
                 ];
+            }
+            if (($certificate['status'] ?? '') === 'expired') {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Срок действия сертификата истёк вместе с окончанием акции.'];
             }
 
             if (!HolidayGiftCertificate::markRedeemed((int) $certificate['id'], $adminUserId)) {

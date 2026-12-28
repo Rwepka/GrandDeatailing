@@ -53,6 +53,7 @@ $include = [
     'scripts/indexnow.php',
     'scripts/preflight.php',
     'scripts/cleanup_unverified_clients.php',
+    'scripts/holiday_expire_certificates.php',
     'config/config.example.php',
     'config/config.production.example.php',
     'docs/SEO-DEPLOY.md',

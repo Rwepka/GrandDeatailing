@@ -369,6 +369,7 @@ class AdminHolidayController
                 'cert_total' => HolidayCertificate::totalQuantity(),
                 'cert_remaining' => HolidayCertificate::remainingTotal(),
                 'cert_redeemed' => HolidayGiftCertificate::countRedeemed(),
+                'cert_expired' => HolidayGiftCertificate::countExpired(),
             ],
             'tempPassword' => $tempPassword,
             'flash' => flash(),

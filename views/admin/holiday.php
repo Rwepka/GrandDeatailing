@@ -367,13 +367,19 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
         <?php if ($lookupCertificate === null): ?>
             <div class="form-errors" role="alert">Сертификат с ID «<?= e($lookupSerial) ?>» не найден.</div>
         <?php else: ?>
-            <?php $alreadyRedeemed = ($lookupCertificate['status'] ?? '') === 'redeemed'; ?>
+            <?php
+            $lookupStatus = (string) ($lookupCertificate['status'] ?? 'active');
+            $alreadyRedeemed = $lookupStatus === 'redeemed';
+            $alreadyExpired = $lookupStatus === 'expired';
+            ?>
             <div class="card">
                 <h2>Сертификат <?= e((string) ($lookupCertificate['serial'] ?? '')) ?></h2>
                 <div class="holiday-counter">
                     <strong>Номинал: <?= e(price((float) ($lookupCertificate['nominal'] ?? 0), '')) ?></strong>
                     <?php if ($alreadyRedeemed): ?>
                         <span class="badge badge-cancelled">Списан <?= e(date('d.m.Y H:i', strtotime((string) ($lookupCertificate['redeemed_at'] ?? '')))) ?></span>
+                    <?php elseif ($alreadyExpired): ?>
+                        <span class="badge badge-cancelled">Срок действия истёк</span>
                     <?php else: ?>
                         <span class="badge badge-done">Активен</span>
                     <?php endif; ?>
@@ -384,6 +390,8 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                 </p>
                 <?php if ($alreadyRedeemed): ?>
                     <p class="holiday-hint">Этот сертификат уже списан и не может быть использован повторно.</p>
+                <?php elseif ($alreadyExpired): ?>
+                    <p class="holiday-hint">Срок действия сертификата истёк вместе с окончанием акции. Списание невозможно.</p>
                 <?php else: ?>
                     <form method="POST" action="<?= e(url('/admin/holiday/certificates/redeem')) ?>" class="inline-form">
                         <?= csrf_field() ?>
@@ -399,6 +407,7 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
 
     <div class="holiday-counter">
         <strong>Списано сертификатов: <?= e((string) ($counts['cert_redeemed'] ?? 0)) ?></strong>
+        <span>Истекло: <?= e((string) ($counts['cert_expired'] ?? 0)) ?></span>
     </div>
     <?php if (($redeemedPagination['items'] ?? []) === []): ?>
         <p>Списаний пока нет.</p>
@@ -411,12 +420,13 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                         <th>ID</th>
                         <th>Номинал</th>
                         <th>Владелец</th>
-                        <th>Списан</th>
+                        <th>Статус</th>
                         <th>Кем</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php foreach ($redeemedPagination['items'] as $entry): ?>
+                        <?php $entryExpired = ($entry['status'] ?? '') === 'expired'; ?>
                         <tr>
                             <td data-label="ID"><?= e((string) ($entry['serial'] ?? '')) ?></td>
                             <td data-label="Номинал"><?= e(price((float) ($entry['nominal'] ?? 0), '')) ?></td>
@@ -424,7 +434,13 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                                 <?= e((string) ($entry['client_name'] ?? '')) ?><br>
                                 <small><?= e((string) ($entry['phone'] ?? '')) ?></small>
                             </td>
-                            <td data-label="Списан"><?= e((string) ($entry['redeemed_at'] ?? '')) ?></td>
+                            <td data-label="Статус">
+                                <?php if ($entryExpired): ?>
+                                    <span class="badge badge-cancelled">Истёк <?= e(date('d.m.Y H:i', strtotime((string) ($entry['expired_at'] ?? '')))) ?></span>
+                                <?php else: ?>
+                                    <span class="badge badge-done">Списан <?= e(date('d.m.Y H:i', strtotime((string) ($entry['redeemed_at'] ?? '')))) ?></span>
+                                <?php endif; ?>
+                            </td>
                             <td data-label="Кем"><?= e((string) ($entry['redeemed_by_name'] ?? '—')) ?></td>
                         </tr>
                     <?php endforeach; ?>
