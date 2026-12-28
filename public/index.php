@@ -49,6 +49,8 @@ $router->get('/reviews', [ReviewController::class, 'index']);
 $router->get('/reviews/create', [ReviewController::class, 'create']);
 $router->post('/reviews', [ReviewController::class, 'store']);
 $router->get('/news', [NewsController::class, 'index']);
+$router->get('/promo-rules', [HomeController::class, 'promoRules']);
+$router->get('/privacy', [HomeController::class, 'privacy']);
 $router->get('/sitemap.xml', [SitemapController::class, 'index']);
 $router->get('/robots.txt', [RobotsController::class, 'index']);
 

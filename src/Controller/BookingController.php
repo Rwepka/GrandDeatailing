@@ -78,6 +78,7 @@ class BookingController
             'pref_date' => trim((string) ($_POST['pref_date'] ?? '')),
             'pref_time' => trim((string) ($_POST['pref_time'] ?? '')),
             'comment' => trim((string) ($_POST['comment'] ?? '')),
+            'personal_data' => isset($_POST['personal_data']) ? '1' : '',
             'service_ids' => is_array($_POST['service_ids'] ?? null)
                 ? array_map('intval', $_POST['service_ids'])
                 : [],
@@ -131,6 +132,11 @@ class BookingController
         }
 
         $errors = [];
+
+        // --- Согласие на обработку персональных данных ---
+        if (!isset($_POST['personal_data'])) {
+            $errors['personal_data'] = 'Подтвердите согласие на обработку персональных данных.';
+        }
 
         // --- Имя ---
         $name = trim((string) ($_POST['name'] ?? ''));

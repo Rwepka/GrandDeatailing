@@ -36,10 +36,17 @@ $footerHours = (string) setting('work_hours', 'Ежедневно с 10:00 до 
                     <li><a href="<?= e(url('/contacts')) ?>">Карта и контакты</a></li>
                 </ul>
             </div>
+            <div>
+                <p class="footer-title">Документы</p>
+                <ul class="footer-links">
+                    <li><a href="<?= e(url('/privacy')) ?>">Политика конфиденциальности</a></li>
+                    <li><a href="<?= e(url('/promo-rules')) ?>">Правила акции</a></li>
+                </ul>
+            </div>
         </div>
         <div class="footer-bottom">
             <span>© 2023–<?= e(date('Y')) ?> GRAND DETAILING · детейлинг</span>
-            <span>Онлайн-запись и контакты</span>
+            <span><a href="<?= e(url('/privacy')) ?>">Политика конфиденциальности</a></span>
         </div>
     </div>
 </footer>

@@ -153,6 +153,14 @@ $crumbs = [
                     <label for="comment">Комментарий <small>(необязательно)</small></label>
                     <textarea name="comment" id="comment" rows="4" placeholder="Дополнительные пожелания"><?= e((string) ($old['comment'] ?? '')) ?></textarea>
                 </div>
+                <div class="field-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="personal_data" value="1"<?= !empty($old['personal_data']) ? ' checked' : '' ?> required>
+                        <span class="checkbox-ui" aria-hidden="true"></span>
+                        <span>Соглашаюсь с <a href="<?= e(url('/privacy')) ?>" target="_blank" rel="noopener">политикой конфиденциальности</a> и обработкой моих персональных данных</span>
+                    </label>
+                    <?php if ($err = field_error($errors, 'personal_data')): ?><p class="field-error" id="err-personal_data"><?= e($err) ?></p><?php endif; ?>
+                </div>
                 <div class="step-actions">
                     <button type="button" class="btn btn-outline" data-prev>Назад</button>
                     <button type="submit" class="btn btn-accent">Отправить заявку</button>

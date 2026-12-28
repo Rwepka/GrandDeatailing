@@ -44,4 +44,21 @@ class HomeController
             'holidayPromo' => HolidayPromoService::publicBlockData(),
         ]);
     }
+
+    public function promoRules(): void
+    {
+        View::render('promo_rules', [
+            'title' => 'Правила новогодней акции «GRAND 7» — GRAND DETAILING',
+            'metaDescription' => 'Правила проведения новогодней акции GRAND DETAILING: сроки, условия участия, количество подарков, порядок получения и использования сертификатов.',
+            'promo' => HolidayPromoService::settings(),
+        ]);
+    }
+
+    public function privacy(): void
+    {
+        View::render('privacy', [
+            'title' => 'Политика конфиденциальности — GRAND DETAILING',
+            'metaDescription' => 'Политика обработки персональных данных сайта grand-detailing.ru: какие данные собираем, для чего, и какие права есть у посетителей.',
+        ]);
+    }
 }

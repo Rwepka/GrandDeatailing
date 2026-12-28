@@ -104,6 +104,15 @@ $crumbs = [
                     <textarea name="text" id="text" rows="4" placeholder="Ваш вопрос или пожелание"><?= e((string) ($old['text'] ?? '')) ?></textarea>
                 </div>
 
+                <div class="field-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" name="personal_data" value="1"<?= !empty($old['personal_data']) ? ' checked' : '' ?> required>
+                        <span class="checkbox-ui" aria-hidden="true"></span>
+                        <span>Соглашаюсь с <a href="<?= e(url('/privacy')) ?>" target="_blank" rel="noopener">политикой конфиденциальности</a> и обработкой моих персональных данных</span>
+                    </label>
+                    <?php if ($err = field_error($errors, 'personal_data')): ?><p class="field-error" id="err-personal_data"><?= e($err) ?></p><?php endif; ?>
+                </div>
+
                 <button type="submit" class="btn btn-accent">Отправить</button>
             </form>
         </div>

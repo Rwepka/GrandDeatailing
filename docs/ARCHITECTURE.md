@@ -64,7 +64,7 @@ docs/                   # архитектура, ТЗ NEWYEAR, QA, деплой
 
 ### Маршруты
 
-- Публичные: `/`, `/services`, `/services/{slug}`, `/booking` (+ POST), `/booking/success`, `/contacts` (+ POST), `/reviews`, `/reviews/create` (+ POST `/reviews`), `/news`, `/sitemap.xml`, `/robots.txt`.
+- Публичные: `/`, `/services`, `/services/{slug}`, `/booking` (+ POST), `/booking/success`, `/contacts` (+ POST), `/reviews`, `/reviews/create` (+ POST `/reviews`), `/news`, `/privacy` (политика ПДн), `/promo-rules` (правила акции), `/sitemap.xml`, `/robots.txt`. Формы записи, регистрации и контактов требуют чекбокса согласия на обработку персональных данных (серверная проверка `personal_data`).
 - Авторизация: `/login`, `/register`, `/logout` (POST).
 - Кабинет: `/cabinet/*`, включая `/cabinet/cars`, `/cabinet/profile`, `/cabinet/security/*` (телефон, email, пароль, принудительная смена) и `/cabinet/gifts` (только авторизованные).
 - Админка: `/admin/*` (администратор или мастер — через guard; мастеру доступны только заявки), включая `/admin/dashboard/income`, операции с заявками (`status`, `take`, `assign`, `create-client`, `link-existing`, `delete`), CRUD услуг, мастеров, FAQ, клиентов (`verify`, `reset-password`, `delete`), новости, отзывы, сообщения, настройки, аудит `/admin/audit` и `/admin/holiday`.

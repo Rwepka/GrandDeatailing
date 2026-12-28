@@ -20,6 +20,7 @@ $promo = $holidayPromo ?? [];
         <p class="holiday-modal-min">Минимальная сумма заказа: <strong><?= e(price((float) ($promo['min_amount'] ?? 0))) ?></strong></p>
         <div class="holiday-modal-actions">
             <a href="<?= e(url('/booking')) ?>" class="btn btn-accent" data-holiday-cta>Записаться</a>
+            <a href="<?= e(url('/promo-rules')) ?>" class="btn btn-outline">Правила акции</a>
             <button type="button" class="btn btn-outline" data-holiday-close>Закрыть</button>
         </div>
     </div>

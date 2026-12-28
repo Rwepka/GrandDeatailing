@@ -54,6 +54,7 @@ class ContactController
             'phone' => trim((string) ($_POST['phone'] ?? '')),
             'email' => trim((string) ($_POST['email'] ?? '')),
             'text' => trim((string) ($_POST['text'] ?? '')),
+            'personal_data' => isset($_POST['personal_data']) ? '1' : '',
         ];
 
         // CSRF-защита.
@@ -70,6 +71,11 @@ class ContactController
         }
 
         $errors = [];
+
+        // --- Согласие на обработку персональных данных ---
+        if (!isset($_POST['personal_data'])) {
+            $errors['personal_data'] = 'Подтвердите согласие на обработку персональных данных.';
+        }
 
         // --- Имя ---
         $name = trim((string) ($_POST['name'] ?? ''));
