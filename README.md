@@ -103,6 +103,8 @@ mysql -u <user> -p <db> < database/migrations/011_holiday_certificate_instances.
 mysql -u <user> -p <db> < database/migrations/012_holiday_certificate_expire.sql
 mysql -u <user> -p <db> < database/migrations/013_service_pricing_type.sql
 mysql -u <user> -p <db> < database/migrations/014_holiday_certificate_reservations.sql
+mysql -u <user> -p <db> < database/migrations/015_holiday_repeat_bookings.sql
+mysql -u <user> -p <db> < database/migrations/016_holiday_certificate_pool_limit.sql
 ```
 
 Все миграции идемпотентны (повторный запуск безопасен).
@@ -122,6 +124,8 @@ php /path/to/site/scripts/holiday_expire_certificates.php
 ```
 
 Переводит активные и зарезервированные новогодние сертификаты в статус «истёк» на следующий день после даты окончания акции. Временные пароли, создаваемые администратором при регистрации, верификации и сбросе, состоят из 5 цифр; после входа клиент обязан задать собственный пароль.
+
+Каждая подходящая заявка создаёт отдельное участие акции. Диапазоны сумм определяют число конвертов по заявке, а `certificate_limit` — максимум неаннулированных сертификатов клиента за всю акцию. Общий лимит равен суммарному остатку номиналов; при его исчерпании участие не создаётся, а экран записи сообщает «Все подарки уже выданы.». Ранее подтверждённые участия без номеров резервируются при открытии админской вкладки «Зарегистрированные» или кабинета клиента.
 
 ---
 
@@ -192,7 +196,7 @@ site/
 │   └── Model/              # User, Booking, Service, ServicePrice, LoginAttempt, AuditLog, Setting, …
 ├── views/                  # layout, admin, cabinet, публичные страницы
 ├── config/                 # config.php (не коммитится) + config.example.php + production-шаблон
-├── database/               # schema.sql, seed.sql, migrations/001–013
+├── database/               # schema.sql, seed.sql, migrations/001–016
 ├── scripts/                # preflight.php, build-release.php, IndexNow, cleanup cron
 ├── storage/                # sessions/, uploads/ (вне веб-корня)
 ├── router.php              # router для встроенного сервера PHP (php -S)

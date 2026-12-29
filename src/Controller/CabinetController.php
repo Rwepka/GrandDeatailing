@@ -301,12 +301,16 @@ class CabinetController
         }
 
         $user = auth();
-        $gift = HolidayPromoService::giftForUser((int) $user['id']);
+        $gifts = HolidayPromoService::giftsForUser((int) $user['id']);
+        $certificatesByParticipant = [];
+        foreach ($gifts as $gift) {
+            $certificatesByParticipant[(int) $gift['id']] = \App\Model\HolidayGiftCertificate::forParticipant((int) $gift['id']);
+        }
 
         View::render('gifts', [
             'title' => 'Мои подарки',
-            'gift' => $gift,
-            'certificates' => HolidayPromoService::certificatesForUser((int) $user['id']),
+            'gifts' => $gifts,
+            'certificatesByParticipant' => $certificatesByParticipant,
             'promo' => HolidayPromoService::settings(),
             'giftOpeningAvailable' => HolidayPromoService::isGiftOpeningDateReached(),
             'giftOpeningDateLabel' => HolidayPromoService::giftOpeningDateLabel(),

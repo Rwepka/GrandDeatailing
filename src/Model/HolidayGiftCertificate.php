@@ -36,6 +36,18 @@ class HolidayGiftCertificate extends Model
         return (int) $stmt->fetchColumn();
     }
 
+    public static function countForUser(int $userId): int
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT COUNT(*)
+             FROM holiday_gift_certificates hgc
+             JOIN holiday_participants hp ON hp.id = hgc.participant_id
+             WHERE hp.user_id = ? AND hgc.status <> "cancelled"'
+        );
+        $stmt->execute([$userId]);
+        return (int) $stmt->fetchColumn();
+    }
+
     public static function hasCancelledForParticipant(int $participantId): bool
     {
         $stmt = Database::connection()->prepare(

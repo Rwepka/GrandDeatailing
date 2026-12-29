@@ -53,7 +53,7 @@ class AdminHolidayController
             'title' => trim((string) ($_POST['title'] ?? '')),
             'text' => trim((string) ($_POST['text'] ?? '')),
             'min_amount' => trim((string) ($_POST['min_amount'] ?? '0')),
-            'participant_limit' => trim((string) ($_POST['participant_limit'] ?? '50')),
+            'certificate_limit' => trim((string) ($_POST['certificate_limit'] ?? '7')),
             'starts_at' => trim((string) ($_POST['starts_at'] ?? '')),
             'ends_at' => trim((string) ($_POST['ends_at'] ?? '')),
             'gifts_open_at' => trim((string) ($_POST['gifts_open_at'] ?? '')),
@@ -76,12 +76,10 @@ class AdminHolidayController
             $minAmount = 0.0;
         }
 
-        $limit = filter_var($old['participant_limit'], FILTER_VALIDATE_INT);
-        if ($limit === false || $limit < 1) {
-            $errors[] = 'Лимит участников должен быть целым числом больше 0.';
-            $limit = 50;
-        } elseif ($limit < HolidayParticipant::countConfirmed()) {
-            $errors[] = 'Лимит не может быть меньше числа уже подтверждённых участников.';
+        $certificateLimit = filter_var($old['certificate_limit'], FILTER_VALIDATE_INT);
+        if ($certificateLimit === false || $certificateLimit < 1 || $certificateLimit > 1000) {
+            $errors[] = 'Лимит сертификатов на клиента должен быть целым числом от 1 до 1000.';
+            $certificateLimit = 7;
         }
 
         $parseDate = static function (string $value, string $label, array &$errors): ?string {
@@ -137,7 +135,7 @@ class AdminHolidayController
             'title' => $old['title'],
             'text' => $old['text'],
             'min_amount' => (float) $minAmount,
-            'participant_limit' => (int) $limit,
+            'certificate_limit' => (int) $certificateLimit,
             'starts_at' => $startsAt,
             'ends_at' => $endsAt,
             'gifts_open_at' => $giftsOpenAt,
@@ -330,6 +328,15 @@ class AdminHolidayController
         $settings = HolidaySetting::get();
         $participants = HolidayParticipant::allWithUser();
         $registered = HolidayParticipant::registeredVerified();
+        if ($tab === 'registered') {
+            foreach ($registered as $participant) {
+                try {
+                    HolidayPromoService::ensureCertificatesReserved((int) $participant['id']);
+                } catch (\Throwable $e) {
+                    error_log('Holiday certificate admin reservation failed: ' . $e->getMessage());
+                }
+            }
+        }
         $certificates = HolidayCertificate::all();
         $ranges = HolidayAmountRange::allOrdered();
         $redeemedPagination = admin_paginate(HolidayGiftCertificate::redeemedAll());
@@ -339,6 +346,21 @@ class AdminHolidayController
             $certCounts[(int) $participant['id']] = count(
                 HolidayGiftCertificate::forParticipant((int) $participant['id'])
             );
+        }
+
+        $viewParticipant = null;
+        $viewParticipantCertificates = [];
+        if ($tab === 'registered') {
+            $viewParticipantId = filter_var($_GET['participant'] ?? null, FILTER_VALIDATE_INT);
+            if ($viewParticipantId !== false && $viewParticipantId !== null) {
+                foreach ($registered as $participant) {
+                    if ((int) $participant['id'] === (int) $viewParticipantId) {
+                        $viewParticipant = $participant;
+                        $viewParticipantCertificates = HolidayGiftCertificate::forParticipant((int) $viewParticipantId);
+                        break;
+                    }
+                }
+            }
         }
 
         $errors = $_SESSION['holiday_errors'] ?? [];
@@ -359,6 +381,8 @@ class AdminHolidayController
             'certificates' => $certificates,
             'ranges' => $ranges,
             'certCounts' => $certCounts,
+            'viewParticipant' => $viewParticipant,
+            'viewParticipantCertificates' => $viewParticipantCertificates,
             'redeemedPagination' => $redeemedPagination,
             'lookupSerial' => $lookupSerial,
             'lookupCertificate' => $lookupCertificate,

@@ -3,8 +3,10 @@
  * Правила новогодней акции (публичная страница).
  *
  * @var array<string, mixed> $promo
+ * @var int $certificateTotal
  */
 $promo = $promo ?? [];
+$certificateTotal = $certificateTotal ?? 0;
 $startsAt = !empty($promo['starts_at']) ? date('d.m.Y', strtotime((string) $promo['starts_at'])) : '28.12.2026';
 $endsAt = !empty($promo['ends_at']) ? date('d.m.Y', strtotime((string) $promo['ends_at'])) : '06.01.2027';
 $openAt = !empty($promo['gifts_open_at']) ? date('d.m.Y', strtotime((string) $promo['gifts_open_at'])) : '07.01.2027';
@@ -29,7 +31,7 @@ $openAt = !empty($promo['gifts_open_at']) ? date('d.m.Y', strtotime((string) $pr
             <li>30 000–34 999 ₽ — 6 конвертов;</li>
             <li>от 35 000 ₽ — 7 конвертов.</li>
         </ul>
-        <p>Максимум — 7 конвертов на одного участника за всю акцию. Общее количество подарков — <?= e((string) ($promo['participant_limit'] ?? 50)) ?>.</p>
+        <p>Максимум — <?= e((string) ($promo['certificate_limit'] ?? 7)) ?> конвертов на одного участника за всю акцию. Общее количество подарков — <?= e((string) $certificateTotal) ?>.</p>
         <p>Участвуют только оплаченные заказы. При отмене или возврате заказа участие аннулируется.</p>
 
         <h2>3. Подарки и порядок их получения</h2>

@@ -312,6 +312,8 @@ class BookingController
                 $_SESSION['holiday_booking_message'] = 'Спасибо за участие, вы получите свой подарок после оказания услуги!';
             } elseif ($holidayResult === 'existing') {
                 $_SESSION['holiday_booking_message'] = 'Вы уже участвуете в акции. Подарок доступен в личном кабинете.';
+            } elseif ($holidayResult === 'exhausted') {
+                $_SESSION['holiday_booking_message'] = 'Все подарки уже выданы.';
             }
         } catch (\Throwable $e) {
             error_log('Holiday enrollment failed: ' . $e->getMessage());

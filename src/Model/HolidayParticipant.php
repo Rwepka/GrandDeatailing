@@ -56,6 +56,18 @@ class HolidayParticipant extends Model
         return $stmt->fetchAll();
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function allByUser(int $userId): array
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT * FROM holiday_participants WHERE user_id = ? ORDER BY id ASC'
+        );
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll();
+    }
+
     public static function findByUser(int $userId): ?array
     {
         $stmt = Database::connection()->prepare('SELECT * FROM holiday_participants WHERE user_id = ? LIMIT 1');
@@ -72,6 +84,18 @@ class HolidayParticipant extends Model
         return $row === false ? null : $row;
     }
 
+    /**
+     * @return array<int, array<string, mixed>>
+     */
+    public static function allUnlinkedByPhone(string $phone): array
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT * FROM holiday_participants WHERE phone = ? AND user_id IS NULL ORDER BY id ASC'
+        );
+        $stmt->execute([$phone]);
+        return $stmt->fetchAll();
+    }
+
     public static function findByBooking(int $bookingId): ?array
     {
         $stmt = Database::connection()->prepare('SELECT * FROM holiday_participants WHERE booking_id = ? LIMIT 1');
@@ -81,8 +105,27 @@ class HolidayParticipant extends Model
     }
 
     /**
-     * Участие текущего пользователя с данными заявки и аккаунта.
+     * Участия текущего пользователя с данными заявок и аккаунта.
+     *
+     * @return array<int, array<string, mixed>>
      */
+    public static function allForUser(int $userId): array
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT hp.*,
+                    u.verified_at AS user_verified_at,
+                    u.role_id AS user_role_id,
+                    b.status AS booking_status
+             FROM holiday_participants hp
+             JOIN users u ON u.id = hp.user_id
+             LEFT JOIN bookings b ON b.id = hp.booking_id
+             WHERE hp.user_id = ?
+             ORDER BY hp.id ASC'
+        );
+        $stmt->execute([$userId]);
+        return $stmt->fetchAll();
+    }
+
     public static function findForUser(int $userId): ?array
     {
         $stmt = Database::connection()->prepare(
@@ -178,7 +221,7 @@ class HolidayParticipant extends Model
     public static function countConfirmed(): int
     {
         $stmt = Database::connection()->query(
-            'SELECT COUNT(*)
+            'SELECT COUNT(DISTINCT hp.user_id)
              FROM holiday_participants hp
              JOIN users u ON u.id = hp.user_id
              WHERE hp.user_id IS NOT NULL

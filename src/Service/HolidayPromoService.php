@@ -85,7 +85,7 @@ class HolidayPromoService
         }
 
         $user = auth();
-        if ($user !== null && HolidayParticipant::findByUser((int) $user['id']) !== null) {
+        if ($user !== null && self::certificatesRemainingForUser((int) $user['id']) <= 0) {
             return null;
         }
 
@@ -102,11 +102,11 @@ class HolidayPromoService
     /**
      * Создать участие после заявки.
      *
-     * @return string|null 'new' | 'existing' | null
+     * @return string|null 'new' | 'existing' | 'exhausted' | null
      */
     public static function maybeEnroll(int $bookingId): ?string
     {
-        if (!self::isActiveNow() || self::remainingCertificates() <= 0) {
+        if (!self::isActiveNow()) {
             return null;
         }
 
@@ -123,17 +123,6 @@ class HolidayPromoService
         if (HolidayParticipant::findByBooking($bookingId) !== null) {
             return 'existing';
         }
-        if (!empty($booking['user_id']) && HolidayParticipant::findByUser((int) $booking['user_id']) !== null) {
-            return 'existing';
-        }
-        $byPhone = HolidayParticipant::findByPhone($phone);
-        if ($byPhone !== null) {
-            if (empty($byPhone['user_id']) && !empty($booking['user_id'])) {
-                self::linkParticipantToUser((int) $byPhone['id'], (int) $booking['user_id']);
-            }
-            return 'existing';
-        }
-
         $userId = null;
         if (!empty($booking['user_id'])) {
             $bookingUser = User::find((int) $booking['user_id']);
@@ -145,9 +134,6 @@ class HolidayPromoService
             $phoneUser = User::findByPhone($phone);
             if ($phoneUser !== null && (int) ($phoneUser['role_id'] ?? 0) === self::clientRoleId()) {
                 $userId = (int) $phoneUser['id'];
-                if (HolidayParticipant::findByUser($userId) !== null) {
-                    return 'existing';
-                }
             }
         }
 
@@ -161,6 +147,12 @@ class HolidayPromoService
         $settings = self::settings();
         if ($amount < (float) ($settings['min_amount'] ?? 0)) {
             return null;
+        }
+        if (self::remainingCertificates() <= 0) {
+            return 'exhausted';
+        }
+        if ($userId !== null && self::certificatesRemainingForUser($userId) <= 0) {
+            return 'existing';
         }
 
         $status = (string) ($booking['status'] ?? '') === 'done' ? 'service_done' : 'pending';
@@ -212,22 +204,16 @@ class HolidayPromoService
             return;
         }
 
-        $participant = HolidayParticipant::findByPhone($phone);
-        if ($participant === null || !empty($participant['user_id'])) {
+        $participants = HolidayParticipant::allUnlinkedByPhone($phone);
+        if ($participants === []) {
             return;
         }
-        if (HolidayParticipant::findByUser($userId) !== null) {
-            return;
-        }
-
-        try {
+        foreach ($participants as $participant) {
             self::linkParticipantToUser((int) $participant['id'], $userId);
             AuditLog::record('holiday.participant.link', 'holiday_participant', (int) $participant['id'], 'user=' . $userId);
-            if (!empty($user['verified_at'])) {
-                self::syncByUser($userId);
-            }
-        } catch (\PDOException $e) {
-            // Уникальный user_id уже занят другим участием — оставляем как есть.
+        }
+        if (!empty($user['verified_at'])) {
+            self::syncByUser($userId);
         }
     }
 
@@ -255,13 +241,25 @@ class HolidayPromoService
             && !HolidayGiftCertificate::hasCancelledForParticipant((int) $participant['id'])) {
             HolidayParticipant::clearCancelled((int) $participant['id']);
         }
+
+        if ($status !== 'cancelled' && !empty($participant['user_id'])) {
+            $user = User::find((int) $participant['user_id']);
+            if ($user !== null && !empty($user['verified_at'])) {
+                try {
+                    self::ensureCertificatesReserved((int) $participant['id']);
+                } catch (\Throwable $e) {
+                    error_log('Holiday certificate sync reservation failed: ' . $e->getMessage());
+                }
+            }
+        }
     }
 
     public static function syncByUser(int $userId): void
     {
-        $participant = HolidayParticipant::findByUser($userId);
-        if ($participant !== null && !empty($participant['booking_id'])) {
-            self::syncByBooking((int) $participant['booking_id']);
+        foreach (HolidayParticipant::allByUser($userId) as $participant) {
+            if (!empty($participant['booking_id'])) {
+                self::syncByBooking((int) $participant['booking_id']);
+            }
         }
     }
 
@@ -315,12 +313,6 @@ class HolidayPromoService
                 return ['ok' => false, 'error' => 'Подтверждение доступно только в период активной акции.'];
             }
 
-            $limit = (int) (self::settings()['participant_limit'] ?? 0);
-            if (HolidayParticipant::countConfirmed() >= $limit) {
-                $pdo->rollBack();
-                return ['ok' => false, 'error' => 'Лимит подтверждённых участников достигнут. Увеличьте лимит.'];
-            }
-
             $user = null;
             if (!empty($participant['user_id'])) {
                 $user = User::find((int) $participant['user_id']);
@@ -339,6 +331,9 @@ class HolidayPromoService
                 if ((int) ($user['role_id'] ?? 0) !== self::clientRoleId()) {
                     $pdo->rollBack();
                     return ['ok' => false, 'error' => 'Телефон занят сотрудником. Подтверждение невозможно.'];
+                }
+                if (empty($user['verified_at'])) {
+                    User::setVerified((int) $user['id']);
                 }
                 if (empty($user['verified_at'])) {
                     User::setVerified((int) $user['id']);
@@ -485,6 +480,12 @@ class HolidayPromoService
         return max(1, $count);
     }
 
+    public static function certificatesRemainingForUser(int $userId): int
+    {
+        $limit = max(1, (int) (self::settings()['certificate_limit'] ?? 7));
+        return max(0, $limit - HolidayGiftCertificate::countForUser($userId));
+    }
+
     /**
      * Зарезервировать все положенные экземпляры внутри блокировки участника.
      *
@@ -498,6 +499,12 @@ class HolidayPromoService
         }
 
         $wanted = self::certificatesCountForAmount((float) ($participant['amount'] ?? 0));
+        if (!empty($participant['user_id'])) {
+            $wanted = min($wanted, self::certificatesRemainingForUser((int) $participant['user_id']));
+        }
+        if ($wanted === 0) {
+            return ['ok' => true, 'count' => 0];
+        }
         $pdo = Database::connection();
         $certificates = $pdo->query(
             'SELECT id, nominal, remaining FROM holiday_certificates ORDER BY id FOR UPDATE'
@@ -559,6 +566,7 @@ class HolidayPromoService
         $pdo = Database::connection();
         $pdo->beginTransaction();
         try {
+            $pdo->query('SELECT id FROM holiday_settings WHERE id = 1 FOR UPDATE');
             $stmt = $pdo->prepare('SELECT * FROM holiday_participants WHERE id = ? FOR UPDATE');
             $stmt->execute([$participantId]);
             $participant = $stmt->fetch();
@@ -725,7 +733,7 @@ class HolidayPromoService
     }
 
     /**
-     * Списать сертификат в ателье: админ вводит только serial, данные
+     * Списать сертификат в детейлинг-студии: админ вводит только serial, данные
      * владельца сверяет визуально. Повторное списание невозможно
      * (UPDATE с условием status).
      *
@@ -818,37 +826,41 @@ class HolidayPromoService
      */
     public static function certificatesForUser(int $userId): array
     {
-        $participant = HolidayParticipant::findForUser($userId);
-        if ($participant === null) {
-            return [];
+        $certificates = [];
+        foreach (HolidayParticipant::allByUser($userId) as $participant) {
+            foreach (HolidayGiftCertificate::forParticipant((int) $participant['id']) as $certificate) {
+                $certificates[] = $certificate;
+            }
         }
-        return HolidayGiftCertificate::forParticipant((int) $participant['id']);
+        return $certificates;
     }
 
     /**
-     * Подарок текущего пользователя для ЛК.
+     * Все участия текущего пользователя для ЛК.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    public static function giftForUser(int $userId): ?array
+    public static function giftsForUser(int $userId): array
     {
-        $participant = HolidayParticipant::findForUser($userId);
-        if ($participant === null) {
-            return null;
-        }
-        if (!empty($participant['booking_id'])) {
-            self::syncByBooking((int) $participant['booking_id']);
-            $participant = HolidayParticipant::findForUser($userId);
-        }
-        if ($participant !== null
-            && !empty($participant['user_verified_at'])
-            && empty($participant['cancelled_at'])
-            && HolidayGiftCertificate::countIssuedForParticipant((int) $participant['id']) === 0) {
-            try {
-                self::ensureCertificatesReserved((int) $participant['id']);
-            } catch (\Throwable $e) {
-                error_log('Holiday certificate reservation failed: ' . $e->getMessage());
+        $participants = HolidayParticipant::allForUser($userId);
+        foreach ($participants as $participant) {
+            if (!empty($participant['booking_id'])) {
+                self::syncByBooking((int) $participant['booking_id']);
             }
         }
-        return $participant;
+        $participants = HolidayParticipant::allForUser($userId);
+        foreach ($participants as $participant) {
+            if (!empty($participant['user_verified_at'])
+                && empty($participant['cancelled_at'])
+                && HolidayGiftCertificate::countIssuedForParticipant((int) $participant['id']) === 0) {
+                try {
+                    self::ensureCertificatesReserved((int) $participant['id']);
+                } catch (\Throwable $e) {
+                    error_log('Holiday certificate reservation failed: ' . $e->getMessage());
+                }
+            }
+        }
+        return $participants;
     }
 
     public static function clientRoleId(): int

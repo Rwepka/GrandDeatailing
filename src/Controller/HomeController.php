@@ -5,6 +5,7 @@ namespace App\Controller;
 
 use App\Core\View;
 use App\Model\Faq;
+use App\Model\HolidayCertificate;
 use App\Model\Service;
 use App\Model\ServicePrice;
 use App\Service\HolidayPromoService;
@@ -54,6 +55,7 @@ class HomeController
             'title' => 'Правила новогодней акции «GRAND 7» — GRAND DETAILING',
             'metaDescription' => 'Правила проведения новогодней акции GRAND DETAILING: сроки, условия участия, количество подарков, порядок получения и использования сертификатов.',
             'promo' => HolidayPromoService::settings(),
+            'certificateTotal' => HolidayCertificate::totalQuantity(),
         ]);
     }
 

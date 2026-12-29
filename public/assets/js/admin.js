@@ -407,6 +407,18 @@ document.addEventListener('DOMContentLoaded', () => {
         stopTimer();
         confirmBtn.disabled = true;
     });
+
+    document.querySelectorAll('[data-toggle-nominal]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const value = button.closest('tr')?.querySelector('[data-certificate-nominal]');
+            if (!value) return;
+            const visible = button.getAttribute('aria-pressed') === 'true';
+            value.textContent = visible ? '••••••' : value.dataset.nominal;
+            button.setAttribute('aria-pressed', visible ? 'false' : 'true');
+            button.setAttribute('aria-label', visible ? 'Показать номинал' : 'Скрыть номинал');
+            button.setAttribute('title', visible ? 'Показать номинал' : 'Скрыть номинал');
+        });
+    });
 });
 
 // Цены по классам кузова: живой пересчёт от базовой цены.
@@ -465,4 +477,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     updatePricingType();
     calculate();
+
+
 });

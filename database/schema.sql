@@ -373,7 +373,8 @@ CREATE TABLE holiday_settings (
     title              VARCHAR(255)     NOT NULL DEFAULT 'Новогодняя акция',
     text               TEXT             NULL,
     min_amount         DECIMAL(10, 2)   NOT NULL DEFAULT 0.00,
-    participant_limit  INT UNSIGNED     NOT NULL DEFAULT 50,
+
+    certificate_limit  INT UNSIGNED     NOT NULL DEFAULT 7,
     starts_at          DATE             NULL,
     ends_at            DATE             NULL,
     gifts_open_at      DATE             NULL,
@@ -386,9 +387,9 @@ CREATE TABLE holiday_settings (
   COMMENT = 'Настройки новогодней акции';
 
 INSERT INTO holiday_settings
-    (id, is_active, title, text, min_amount, participant_limit, starts_at, ends_at)
+    (id, is_active, title, text, min_amount, starts_at, ends_at)
 VALUES
-    (1, 0, 'Новогодняя акция', '', 0.00, 50, NULL, NULL);
+    (1, 0, 'Новогодняя акция', '', 0.00, NULL, NULL);
 
 CREATE TABLE holiday_certificates (
     id         INT UNSIGNED  NOT NULL AUTO_INCREMENT,
@@ -422,8 +423,8 @@ CREATE TABLE holiday_participants (
     updated_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_holiday_participants_booking (booking_id),
-    UNIQUE KEY uq_holiday_participants_user (user_id),
-    UNIQUE KEY uq_holiday_participants_phone (phone),
+    KEY idx_holiday_participants_user (user_id),
+    KEY idx_holiday_participants_phone (phone),
     KEY idx_holiday_participants_status (status),
     KEY idx_holiday_participants_created (created_at),
     KEY idx_holiday_participants_certificate (certificate_id),

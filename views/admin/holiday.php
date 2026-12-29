@@ -112,8 +112,12 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                     <input type="number" name="min_amount" id="holiday-min" min="0" step="0.01" value="<?= e((string) ($value['min_amount'] ?? '0')) ?>">
                 </div>
                 <div class="field-group">
-                    <label for="holiday-limit">Лимит подтверждённых участников</label>
-                    <input type="number" name="participant_limit" id="holiday-limit" min="1" step="1" value="<?= e((string) ($value['participant_limit'] ?? '50')) ?>">
+                    <label>Общий лимит сертификатов</label>
+                    <p class="holiday-hint">Суммарное количество по всем номиналам на вкладке «Сертификаты».</p>
+                </div>
+                <div class="field-group">
+                    <label for="holiday-certificate-limit">Максимум сертификатов на одного клиента</label>
+                    <input type="number" name="certificate_limit" id="holiday-certificate-limit" min="1" max="1000" step="1" value="<?= e((string) ($value['certificate_limit'] ?? '7')) ?>">
                 </div>
                 <div class="field-group">
                     <label for="holiday-start">Дата начала акции</label>
@@ -129,7 +133,7 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                 </div>
             </div>
 
-            <p class="holiday-hint">Не подтверждённые администратором участники не входят в лимит и не являются кандидатами на сертификат. Показ блока — только на главной странице в период акции.</p>
+            <p class="holiday-hint">Личный лимит объединяет сертификаты по всем заявкам клиента за всю акцию. Аннулированные экземпляры не расходуют его. Показ блока — только на главной странице в период акции.</p>
             <p class="holiday-hint">До даты открытия сертификатов подарочный конверт остаётся закрытым даже после оказания услуги. Дата должна входить в период акции.</p>
 
             <button type="submit" class="btn btn-accent">Сохранить</button>
@@ -191,7 +195,8 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
     <?php endif; ?>
 <?php elseif ($tab === 'registered'): ?>
     <div class="holiday-counter">
-        <strong>Подтверждённых участников: <?= e((string) ($counts['confirmed'] ?? 0)) ?> / <?= e((string) ($settings['participant_limit'] ?? 0)) ?></strong>
+        <strong>Подтверждённых участников: <?= e((string) ($counts['confirmed'] ?? 0)) ?></strong>
+        <span>Сертификатов всего: <?= e((string) ($counts['cert_total'] ?? 0)) ?></span>
         <span>Неподтверждённых: <?= e((string) ($counts['unconfirmed'] ?? 0)) ?></span>
         <span>Получили подарок: <?= e((string) count(array_filter($registered, static fn (array $p): bool => ($p['status'] ?? '') === 'gift_received'))) ?></span>
         <span>Осталось сертификатов: <?= e((string) ($counts['cert_remaining'] ?? 0)) ?></span>
@@ -217,14 +222,49 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                         <?= $participant['booking_id'] ? 'Заявка № ' . e((string) $participant['booking_id']) : '—' ?>
                         <?= e(price((float) ($participant['amount'] ?? 0), '')) ?>
                     </div>
+                    <div>
+                        <a class="btn btn-outline btn-sm" href="<?= e(url('/admin/holiday?tab=registered&participant=' . (int) $participant['id'] . '#participant-certificates')) ?>">Просмотреть сертификаты</a>
+                    </div>
                 </li>
             <?php endforeach; ?>
         </ol>
     <?php endif; ?>
+
+    <?php if (($viewParticipant ?? null) !== null): ?>
+        <div class="card" id="participant-certificates">
+            <h2>Сертификаты клиента <?= e((string) ($viewParticipant['user_name'] ?? $viewParticipant['client_name'] ?? '')) ?></h2>
+            <p class="holiday-hint">Заявка № <?= e((string) ($viewParticipant['booking_id'] ?? '—')) ?>. Номиналы скрыты до нажатия на иконку глаза.</p>
+            <?php if (($viewParticipantCertificates ?? []) === []): ?>
+                <p>За этой заявкой пока не закреплены сертификаты.</p>
+            <?php else: ?>
+                <div class="table-responsive">
+                    <table class="admin-table">
+                        <thead><tr><th>Номер</th><th>Статус</th><th>Номинал</th><th>Показать</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($viewParticipantCertificates as $certificate): ?>
+                            <tr>
+                                <td><?= e((string) ($certificate['serial'] ?? '')) ?></td>
+                                <td><?= e((string) ($certificate['status'] ?? '')) ?></td>
+                                <td>
+                                    <span data-certificate-nominal data-nominal="<?= e(price((float) ($certificate['nominal'] ?? 0), '')) ?>">••••••</span>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn btn-outline btn-icon" data-toggle-nominal aria-label="Показать номинал" aria-pressed="false" title="Показать номинал">
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>
+                                    </button>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 <?php elseif ($tab === 'certificates'): ?>
     <div class="card">
         <h2>Диапазоны сумм</h2>
-        <p class="holiday-hint">Сколько сертификатов получит клиент при открытии конверта. Срабатывает диапазон с максимальной суммой «от», не превышающей сумму завершённой заявки. Если диапазоны не заданы — выдаётся один сертификат.</p>
+        <p class="holiday-hint">Сколько сертификатов будет закреплено за клиентом по этой заявке. Срабатывает диапазон с максимальной суммой «от», не превышающей сумму заявки. Фактическое количество ограничено остатком личного лимита; если диапазоны не заданы — закрепляется один сертификат.</p>
         <?php if ($ranges === []): ?>
             <p>Диапазоны не заданы — каждому участнику выдаётся один сертификат.</p>
         <?php else: ?>
