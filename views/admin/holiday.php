@@ -371,6 +371,8 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
             $lookupStatus = (string) ($lookupCertificate['status'] ?? 'active');
             $alreadyRedeemed = $lookupStatus === 'redeemed';
             $alreadyExpired = $lookupStatus === 'expired';
+            $alreadyCancelled = $lookupStatus === 'cancelled' || !empty($lookupCertificate['participation_cancelled_at']);
+            $isReserved = $lookupStatus === 'reserved';
             ?>
             <div class="card">
                 <h2>Сертификат <?= e((string) ($lookupCertificate['serial'] ?? '')) ?></h2>
@@ -380,6 +382,10 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                         <span class="badge badge-cancelled">Списан <?= e(date('d.m.Y H:i', strtotime((string) ($lookupCertificate['redeemed_at'] ?? '')))) ?></span>
                     <?php elseif ($alreadyExpired): ?>
                         <span class="badge badge-cancelled">Срок действия истёк</span>
+                    <?php elseif ($alreadyCancelled): ?>
+                        <span class="badge badge-cancelled">Аннулирован</span>
+                    <?php elseif ($isReserved): ?>
+                        <span class="badge badge-in_work">Закреплён, конверт закрыт</span>
                     <?php else: ?>
                         <span class="badge badge-done">Активен</span>
                     <?php endif; ?>
@@ -392,6 +398,10 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                     <p class="holiday-hint">Этот сертификат уже списан и не может быть использован повторно.</p>
                 <?php elseif ($alreadyExpired): ?>
                     <p class="holiday-hint">Срок действия сертификата истёк вместе с окончанием акции. Списание невозможно.</p>
+                <?php elseif ($alreadyCancelled): ?>
+                    <p class="holiday-hint">Сертификат аннулирован вместе с отменой заявки. Списание невозможно.</p>
+                <?php elseif ($isReserved): ?>
+                    <p class="holiday-hint">Клиент ещё не открыл конверт. Списание станет доступно после открытия.</p>
                 <?php else: ?>
                     <form method="POST" action="<?= e(url('/admin/holiday/certificates/redeem')) ?>" class="inline-form">
                         <?= csrf_field() ?>
@@ -426,7 +436,10 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                 </thead>
                 <tbody>
                     <?php foreach ($redeemedPagination['items'] as $entry): ?>
-                        <?php $entryExpired = ($entry['status'] ?? '') === 'expired'; ?>
+                        <?php
+                        $entryExpired = ($entry['status'] ?? '') === 'expired';
+                        $entryCancelled = ($entry['status'] ?? '') === 'cancelled';
+                        ?>
                         <tr>
                             <td data-label="ID"><?= e((string) ($entry['serial'] ?? '')) ?></td>
                             <td data-label="Номинал"><?= e(price((float) ($entry['nominal'] ?? 0), '')) ?></td>
@@ -437,6 +450,8 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                             <td data-label="Статус">
                                 <?php if ($entryExpired): ?>
                                     <span class="badge badge-cancelled">Истёк <?= e(date('d.m.Y H:i', strtotime((string) ($entry['expired_at'] ?? '')))) ?></span>
+                                <?php elseif ($entryCancelled): ?>
+                                    <span class="badge badge-cancelled">Аннулирован <?= e(date('d.m.Y H:i', strtotime((string) ($entry['cancelled_at'] ?? '')))) ?></span>
                                 <?php else: ?>
                                     <span class="badge badge-done">Списан <?= e(date('d.m.Y H:i', strtotime((string) ($entry['redeemed_at'] ?? '')))) ?></span>
                                 <?php endif; ?>

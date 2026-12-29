@@ -39,11 +39,21 @@ document.addEventListener('DOMContentLoaded', () => {
         const indicators = Array.from(form.querySelectorAll('.booking-steps li'));
         let current = 0;
 
+        const requiresCar = () => {
+            const selected = Array.from(form.querySelectorAll('input[name="service_ids[]"]:checked'));
+            return selected.length === 0 || selected.some((input) => {
+                const card = input.closest('[data-requires-car]');
+                return !card || card.dataset.requiresCar !== '0';
+            });
+        };
+
+        const isStepAvailable = (index) => index !== 0 || requiresCar();
+
         // Шаг валиден, только когда выбраны его обязательные поля:
-        // шаг 1 — класс автомобиля; шаг 2 — хотя бы одна услуга.
+        // шаг 1 — класс автомобиля для детейлинга; шаг 2 — хотя бы одна услуга.
         const isStepValid = (index) => {
             if (index === 0) {
-                return form.querySelector('input[name="car_class"]:checked') !== null;
+                return !requiresCar() || form.querySelector('input[name="car_class"]:checked') !== null;
             }
             if (index === 1) {
                 return form.querySelectorAll('input[name="service_ids[]"]:checked').length > 0;
@@ -53,20 +63,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const isCurrentStepValid = () => isStepValid(current);
 
+        const findAvailableStep = (start, direction) => {
+            for (let i = start; i >= 0 && i < steps.length; i += direction) {
+                if (isStepAvailable(i)) return i;
+            }
+            return -1;
+        };
+
         const updateNextButton = () => {
             const nextBtn = steps[current].querySelector('[data-next]');
             if (nextBtn) {
-                nextBtn.disabled = !isCurrentStepValid();
+                nextBtn.disabled = !isCurrentStepValid() || findAvailableStep(current + 1, 1) === -1;
+            }
+            const prevBtn = steps[current].querySelector('[data-prev]');
+            if (prevBtn) {
+                prevBtn.disabled = findAvailableStep(current - 1, -1) === -1;
+            }
+        };
+
+        const updateCarStep = () => {
+            const required = requiresCar();
+            form.classList.toggle('car-not-required', !required);
+            if (indicators[0]) {
+                indicators[0].hidden = !required;
+                const button = indicators[0].querySelector('[data-step-target]');
+                if (button) button.disabled = !required;
             }
         };
 
         // Вперёд можно идти только по заполненным шагам, назад — всегда.
         const canNavigateTo = (target) => {
+            if (!isStepAvailable(target)) return false;
             if (target <= current) {
                 return true;
             }
-            for (let i = current; i < target; i += 1) {
-                if (!isStepValid(i)) {
+            for (let i = 0; i < target; i += 1) {
+                if (isStepAvailable(i) && !isStepValid(i)) {
                     return false;
                 }
             }
@@ -98,7 +130,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const heading = steps[index].querySelector('h2');
                 if (heading) {
                     heading.setAttribute('tabindex', '-1');
-                    heading.focus();
+                    heading.focus({ preventScroll: true });
+                    steps[index].scrollIntoView({ block: 'start' });
                 }
             }
         };
@@ -117,16 +150,35 @@ document.addEventListener('DOMContentLoaded', () => {
             const btn = e.target.closest('[data-next], [data-prev]');
             if (!btn) return;
             e.preventDefault();
-            const next = current + (btn.hasAttribute('data-next') ? 1 : -1);
-            if (next >= 0 && next < steps.length) show(next, true);
+            const direction = btn.hasAttribute('data-next') ? 1 : -1;
+            const next = findAvailableStep(current + direction, direction);
+            if (next !== -1) {
+                if (canNavigateTo(next)) {
+                    show(next, true);
+                } else {
+                    const invalid = steps.findIndex((step, i) => i < next && isStepAvailable(i) && !isStepValid(i));
+                    if (invalid !== -1) show(invalid, true);
+                }
+            }
         });
 
-        form.addEventListener('change', updateNextButton);
+        form.addEventListener('change', () => {
+            updateCarStep();
+            if (current === 0 && !isStepAvailable(0)) {
+                show(1, true);
+            } else {
+                updateNextButton();
+            }
+        });
 
         const initialStep = form.hasAttribute('data-skip-to')
             ? parseInt(form.getAttribute('data-skip-to'), 10) - 1
             : 0;
-        show(Math.max(0, Math.min(initialStep, steps.length - 1)));
+        updateCarStep();
+        const availableInitialStep = isStepAvailable(initialStep)
+            ? initialStep
+            : findAvailableStep(initialStep + 1, 1);
+        show(Math.max(0, Math.min(availableInitialStep, steps.length - 1)));
 
         // Имя не мутируем: серверная валидация есть, а апостроф/цифры могут быть
         // частью реального имени (например, «O'Neil»).
@@ -282,17 +334,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return null;
     };
 
-    const formatRoubles = (value) => 'от ' + value.toLocaleString('ru-RU') + ' ₽';
+    const formatRoubles = (value, prefix = 'от ') => prefix + value.toLocaleString('ru-RU') + ' ₽';
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // Анимация итоговой цены: плавный счётчик от текущего значения к новому.
-    const animatePrice = (el, to) => {
+    const animatePrice = (el, to, prefix = 'от ') => {
         const from = Number(el.dataset.priceValue || 0) || 0;
         const target = Math.max(0, Math.round(to));
         el.dataset.priceValue = String(target);
 
         if (reducedMotion || from === target) {
-            el.textContent = formatRoubles(target);
+            el.textContent = formatRoubles(target, prefix);
             return;
         }
 
@@ -301,11 +353,11 @@ document.addEventListener('DOMContentLoaded', () => {
         const tick = (now) => {
             const t = Math.min(1, (now - started) / duration);
             const eased = 1 - Math.pow(1 - t, 3);
-            el.textContent = formatRoubles(Math.round(from + (target - from) * eased));
+            el.textContent = formatRoubles(Math.round(from + (target - from) * eased), prefix);
             if (t < 1) {
                 requestAnimationFrame(tick);
             } else {
-                el.textContent = formatRoubles(target);
+                el.textContent = formatRoubles(target, prefix);
             }
         };
         requestAnimationFrame(tick);
@@ -322,22 +374,35 @@ document.addEventListener('DOMContentLoaded', () => {
             const carClass = carClassRadio ? carClassRadio.value : '';
 
             let sum = 0;
+            let hasSelection = false;
+            let hasFixedSelection = false;
+            let carRequired = false;
             cards.forEach((card) => {
                 const cb = card.querySelector('input[name="service_ids[]"]');
                 // Цены могут лежать на самой карточке или на её чекбоксе.
                 const priceNode = card.dataset.prices !== undefined ? card : cb;
-                const price = priceForClass(priceNode?.dataset.price, priceNode?.dataset.prices, carClass);
+                const fixed = priceNode?.dataset.pricingType === 'fixed';
+                const price = priceForClass(priceNode?.dataset.price, fixed ? '' : priceNode?.dataset.prices, carClass);
                 const priceEl = card.querySelector('.price');
                 if (priceEl) {
-                    priceEl.textContent = price === null ? 'цена по запросу' : formatRoubles(price);
+                    priceEl.textContent = price === null ? 'цена по запросу' : formatRoubles(price, fixed ? '' : 'от ');
                 }
-                if (cb && cb.checked && price !== null) {
-                    sum += price;
+                if (cb && cb.checked) {
+                    hasSelection = true;
+                    hasFixedSelection ||= fixed;
+                    carRequired ||= priceNode?.dataset.requiresCar !== '0';
+                    if (price !== null) {
+                        sum += price;
+                    }
                 }
             });
 
+            scope.querySelectorAll('[data-car-fields]').forEach((field) => {
+                field.hidden = hasSelection && !carRequired;
+            });
+
             if (totalEl) {
-                animatePrice(totalEl, sum);
+                animatePrice(totalEl, sum, hasFixedSelection && !carRequired ? '' : 'от ');
             }
         };
 

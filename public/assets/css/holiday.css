@@ -139,6 +139,28 @@ body.holiday-modal-open { overflow: hidden; }
 .gift-envelope.is-closed:hover { transform: none; filter: none; }
 .gift-envelope__svg { display: block; width: 100%; height: auto; }
 .gift-next { margin-top: 18px; }
+.gift-envelopes,
+.gift-certificates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    gap: 20px;
+    margin: 20px 0;
+}
+.gift-envelope-card { position: relative; padding-top: 24px; }
+.gift-envelope-card__number {
+    position: absolute;
+    top: 32px;
+    right: 16px;
+    z-index: 1;
+    padding: 4px 7px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.72);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+}
+.gift-certificates .holiday-certificate { width: 100%; height: 100%; }
 
 .holiday-certificate {
     display: flex;

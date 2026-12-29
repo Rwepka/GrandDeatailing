@@ -33,20 +33,11 @@ php scripts/build-release.php /path/to/release
 
 Для **существующего** сайта:
 
-```text
-007_service_content.sql
-008_faqs.sql
-009_holiday_promo.sql
-010_holiday_gift_open_at.sql
-```
-
-Применять по порядку, **до заливки файлов**. В phpMyAdmin: выбрать БД → вкладка SQL → вставить содержимое файла → выполнить. Через SSH:
+Применяйте из `database/migrations/` только ещё не выполненные миграции по порядку номеров, **до заливки файлов**. Актуальный список — в разделе «Миграции для уже развёрнутой базы» в `README.md`; последняя на текущий момент — `014_holiday_certificate_reservations.sql`. В phpMyAdmin: выбрать БД → вкладка SQL → вставить содержимое файла → выполнить. Через SSH:
 
 ```bash
-mysql -u <user> -p <db> < database/migrations/007_service_content.sql
-mysql -u <user> -p <db> < database/migrations/008_faqs.sql
-mysql -u <user> -p <db> < database/migrations/009_holiday_promo.sql
-mysql -u <user> -p <db> < database/migrations/010_holiday_gift_open_at.sql
+mysql -u <user> -p <db> < database/migrations/013_service_pricing_type.sql
+mysql -u <user> -p <db> < database/migrations/014_holiday_certificate_reservations.sql
 ```
 
 Проверка:
@@ -56,9 +47,12 @@ SHOW COLUMNS FROM services LIKE 'short_description';
 SHOW TABLES LIKE 'faqs';
 SHOW TABLES LIKE 'holiday%';
 SHOW COLUMNS FROM holiday_settings LIKE 'gifts_open_at';
+SHOW COLUMNS FROM services LIKE 'pricing_type';
+SHOW COLUMNS FROM holiday_gift_certificates LIKE 'certificate_id';
+SHOW COLUMNS FROM holiday_gift_certificates LIKE 'cancelled_at';
 ```
 
-Для **чистой** БД: `database/schema.sql`, затем миграции `001`–`010` по порядку. `database/seed.sql` — только демо-данные (категории, услуги, отзывы), на существующем проде его импортировать не нужно; в релизный архив seed не входит.
+Для **чистой** БД: `database/schema.sql` уже содержит актуальную структуру; `database/seed.sql` — только демо-данные. `database/seed.sql` — только демо-данные (категории, услуги, отзывы), на существующем проде его импортировать не нужно; в релизный архив seed не входит.
 
 ## 4. Выкладка
 

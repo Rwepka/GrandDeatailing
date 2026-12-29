@@ -52,14 +52,23 @@ class AdminClientController
         $user = User::find($id);
 
         if ($user !== null && (int) $user['role_id'] === $clientRoleId) {
-            User::setVerified($id);
+            $password = null;
+            if (empty($user['verified_at'])) {
+                $password = User::generateTemporaryPassword();
+                User::updatePassword($id, password_hash($password, PASSWORD_DEFAULT));
+                User::setMustChangePassword($id, true);
+                User::setVerified($id);
+                RememberToken::deleteAllForUser($id);
+            }
             AuditLog::record('client.verify', 'client', $id);
             try {
                 HolidayPromoService::syncByUser($id);
             } catch (\Throwable $e) {
                 error_log('Holiday sync after client verify failed: ' . $e->getMessage());
             }
-            setFlash('Клиент подтверждён.');
+            setFlash($password === null
+                ? 'Клиент уже подтверждён.'
+                : 'Клиент подтверждён. Временный пароль: ' . $password . ' (сообщите клиенту).');
         }
 
         redirect('/admin/clients');
@@ -86,7 +95,7 @@ class AdminClientController
         $user = User::find($id);
 
         if ($user !== null && (int) $user['role_id'] === $clientRoleId) {
-            $password = bin2hex(random_bytes(16));
+            $password = User::generateTemporaryPassword();
             User::updatePassword($id, password_hash($password, PASSWORD_DEFAULT));
             User::setMustChangePassword($id, true);
             RememberToken::deleteAllForUser($id);

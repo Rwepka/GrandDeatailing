@@ -90,6 +90,7 @@ CREATE TABLE services (
     includes      TEXT              NULL,
     process       TEXT              NULL,
     price_from    DECIMAL(10, 2)    NULL,
+    pricing_type  VARCHAR(20)       NOT NULL DEFAULT 'body',
     duration_min  INT UNSIGNED      NULL,
     image         VARCHAR(255)      NULL,
     is_active     TINYINT(1)        NOT NULL DEFAULT 1,
@@ -443,22 +444,26 @@ CREATE TABLE holiday_participants (
 CREATE TABLE holiday_gift_certificates (
     id             INT UNSIGNED     NOT NULL AUTO_INCREMENT,
     participant_id INT UNSIGNED     NOT NULL,
+    certificate_id INT UNSIGNED     NULL,
     nominal        DECIMAL(10, 2)   NOT NULL,
     serial         VARCHAR(20)      NOT NULL,
-    status         ENUM('active', 'redeemed', 'expired') NOT NULL DEFAULT 'active',
+    status         ENUM('reserved', 'active', 'redeemed', 'expired', 'cancelled') NOT NULL DEFAULT 'reserved',
     redeemed_at    DATETIME         NULL,
     redeemed_by    INT UNSIGNED     NULL,
     expired_at     DATETIME         NULL,
+    cancelled_at   DATETIME         NULL,
     created_at     DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_holiday_gift_certificates_serial (serial),
     KEY idx_holiday_gift_certificates_participant (participant_id),
+    KEY idx_hgc_certificate (certificate_id),
     CONSTRAINT fk_hgc_participant FOREIGN KEY (participant_id) REFERENCES holiday_participants (id) ON DELETE CASCADE,
+    CONSTRAINT fk_hgc_certificate FOREIGN KEY (certificate_id) REFERENCES holiday_certificates (id) ON DELETE SET NULL,
     CONSTRAINT fk_hgc_redeemed_by FOREIGN KEY (redeemed_by) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE = InnoDB
   DEFAULT CHARACTER SET = utf8mb4
   COLLATE = utf8mb4_unicode_ci
-  COMMENT = 'Выданные экземпляры новогодних сертификатов';
+  COMMENT = 'Зарезервированные и выданные экземпляры новогодних сертификатов';
 
 -- ---------------------------------------------------------------------
 -- Диапазоны суммы заявки → количество выдаваемых сертификатов

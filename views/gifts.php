@@ -47,7 +47,7 @@ $crumbs = [
                     <div class="gift-panel">
                         <?php if ($cancelled): ?>
                             <h2>Участие отменено</h2>
-                            <p>Подарок по этой заявке недоступен.</p>
+                            <p>Закреплённые сертификаты аннулированы, конверты по этой заявке недоступны.</p>
                         <?php elseif ($status === 'gift_received'): ?>
                             <h2>Ваши новогодние сертификаты</h2>
                             <?php
@@ -56,11 +56,12 @@ $crumbs = [
                             if ($certificateClient === '') {
                                 $certificateClient = (string) (auth()['name'] ?? '');
                             }
-                            $certificateList = $certificates ?? [];
+                            $certificateList = $certificates;
                             ?>
                             <?php if ($certificateList === []): ?>
-                                <p>Сертификаты появятся здесь после открытия конверта.</p>
+                                <p>Сертификаты появятся здесь после открытия конвертов.</p>
                             <?php else: ?>
+                                <div class="gift-certificates">
                                 <?php foreach ($certificateList as $certificate): ?>
                                     <?php
                                     $nominal = (float) ($certificate['nominal'] ?? 0);
@@ -68,6 +69,7 @@ $crumbs = [
                                     require BASE_PATH . '/views/partials/holiday-certificate.php';
                                     ?>
                                 <?php endforeach; ?>
+                                </div>
                             <?php endif; ?>
                             <p class="gift-next">Назовите ID сертификата, ваше имя и телефон администратору при оплате. Сертификат можно передать другому человеку — скидку проведут по ID, имени и телефону владельца.</p>
                         <?php elseif (!$verified): ?>
@@ -75,32 +77,38 @@ $crumbs = [
                             <div class="gift-envelope is-closed">
                                 <?php $open = false; require BASE_PATH . '/views/partials/holiday-envelope.php'; ?>
                             </div>
-                            <p class="gift-next">Администратор должен подтвердить ваш профиль. После подтверждения конверт откроется.</p>
-                        <?php elseif ($status === 'service_done' && !$giftOpeningAvailable): ?>
-                            <h2>Подарок пока закрыт</h2>
-                            <div class="gift-envelope is-closed">
-                                <?php $open = false; require BASE_PATH . '/views/partials/holiday-envelope.php'; ?>
-                            </div>
-                            <p class="gift-next">
-                                <?= $giftOpeningDateLabel !== null
-                                    ? 'Сертификат можно будет открыть с ' . e($giftOpeningDateLabel) . '.'
-                                    : 'Сертификат пока нельзя открыть.' ?>
-                            </p>
-                        <?php elseif ($status === 'service_done'): ?>
-                            <h2>Ваш подарок готов</h2>
-                            <p>Нажмите на конверт, чтобы получить сертификат.</p>
-                            <form method="POST" action="<?= e(url('/cabinet/gifts/' . (int) $gift['id'] . '/open')) ?>">
-                                <?= csrf_field() ?>
-                                <button type="submit" class="gift-envelope" aria-label="Получить подарок">
-                                    <?php $open = true; require BASE_PATH . '/views/partials/holiday-envelope.php'; ?>
-                                </button>
-                            </form>
+                            <p class="gift-next">После подтверждения администратором здесь появятся ваши закрытые конверты с закреплёнными номерами.</p>
                         <?php else: ?>
-                            <h2>Новогодний конверт</h2>
-                            <div class="gift-envelope is-closed">
-                                <?php $open = false; require BASE_PATH . '/views/partials/holiday-envelope.php'; ?>
-                            </div>
-                            <p class="gift-next">Подарок откроется после оказания услуги.</p>
+                            <h2><?= $status === 'service_done' && $giftOpeningAvailable ? 'Ваши подарки готовы' : 'Ваши новогодние конверты' ?></h2>
+                            <?php if ($certificates === []): ?>
+                                <p>Конверты появятся после резервирования сертификатов. Обновите страницу или обратитесь к администратору.</p>
+                            <?php else: ?>
+                                <div class="gift-envelopes">
+                                    <?php foreach ($certificates as $certificate): ?>
+                                        <div class="gift-envelope-card">
+                                            <span class="gift-envelope-card__number"><?= e((string) ($certificate['serial'] ?? '')) ?></span>
+                                            <div class="gift-envelope is-closed">
+                                                <?php $open = false; require BASE_PATH . '/views/partials/holiday-envelope.php'; ?>
+                                            </div>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </div>
+                                <?php if ($status === 'service_done' && !$giftOpeningAvailable): ?>
+                                    <p class="gift-next">
+                                        <?= $giftOpeningDateLabel !== null
+                                            ? 'Сертификаты можно будет открыть с ' . e($giftOpeningDateLabel) . '.'
+                                            : 'Сертификаты пока нельзя открыть.' ?>
+                                    </p>
+                                <?php elseif ($status === 'service_done'): ?>
+                                    <p>Номера уже закреплены за вами. Откройте конверты, чтобы узнать номиналы.</p>
+                                    <form method="POST" action="<?= e(url('/cabinet/gifts/' . (int) $gift['id'] . '/open')) ?>">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="btn btn-accent">Открыть конверты</button>
+                                    </form>
+                                <?php else: ?>
+                                    <p class="gift-next">Номера уже закреплены за вами. Конверты можно будет открыть после оказания услуги<?= $giftOpeningDateLabel !== null ? ', не раньше ' . e($giftOpeningDateLabel) : '' ?>.</p>
+                                <?php endif; ?>
+                            <?php endif; ?>
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>

@@ -150,7 +150,7 @@ class HolidayParticipant extends Model
         $stmt = Database::connection()->prepare(
             'UPDATE holiday_participants
              SET cancelled_at = COALESCE(cancelled_at, NOW())
-             WHERE id = ? AND status <> "gift_received"'
+             WHERE id = ?'
         );
         $stmt->execute([$id]);
     }

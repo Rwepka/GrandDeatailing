@@ -6,8 +6,7 @@ namespace App\Model;
 use App\Core\Database;
 
 /**
- * Выданные экземпляры сертификатов. Каждый экземпляр имеет уникальный
- * serial — клиент называет его в ателье при списании.
+ * Закреплённые за участниками экземпляры сертификатов с уникальными serial.
  */
 class HolidayGiftCertificate extends Model
 {
@@ -19,10 +18,32 @@ class HolidayGiftCertificate extends Model
     public static function forParticipant(int $participantId): array
     {
         $stmt = Database::connection()->prepare(
-            'SELECT * FROM holiday_gift_certificates WHERE participant_id = ? ORDER BY id ASC'
+            'SELECT * FROM holiday_gift_certificates
+             WHERE participant_id = ? AND status <> "cancelled"
+             ORDER BY id ASC'
         );
         $stmt->execute([$participantId]);
         return $stmt->fetchAll();
+    }
+
+    public static function countIssuedForParticipant(int $participantId): int
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT COUNT(*) FROM holiday_gift_certificates
+             WHERE participant_id = ? AND status <> "cancelled"'
+        );
+        $stmt->execute([$participantId]);
+        return (int) $stmt->fetchColumn();
+    }
+
+    public static function hasCancelledForParticipant(int $participantId): bool
+    {
+        $stmt = Database::connection()->prepare(
+            'SELECT 1 FROM holiday_gift_certificates
+             WHERE participant_id = ? AND status = "cancelled" LIMIT 1'
+        );
+        $stmt->execute([$participantId]);
+        return $stmt->fetchColumn() !== false;
     }
 
     /**
@@ -33,7 +54,7 @@ class HolidayGiftCertificate extends Model
     public static function findBySerialWithOwner(string $serial): ?array
     {
         $stmt = Database::connection()->prepare(
-            'SELECT hgc.*, hp.client_name, hp.phone, hp.user_id
+            'SELECT hgc.*, hp.client_name, hp.phone, hp.user_id, hp.cancelled_at AS participation_cancelled_at
              FROM holiday_gift_certificates hgc
              JOIN holiday_participants hp ON hp.id = hgc.participant_id
              WHERE hgc.serial = ?
@@ -45,16 +66,22 @@ class HolidayGiftCertificate extends Model
     }
 
     /**
-     * Создать экземпляр. Вызов внутри транзакции выдачи.
-     * serial сначала уникальный временный (UUID), затем — NY-000123 по id.
+     * Создать экземпляр. Вызов внутри транзакции резервирования.
+     * serial сначала уникальный временный, затем — NY-000123 по id.
      */
-    public static function createForParticipant(int $participantId, float $nominal): int
+    public static function createForParticipant(int $participantId, int $certificateId, float $nominal): int
     {
         $pdo = Database::connection();
         $stmt = $pdo->prepare(
-            'INSERT INTO holiday_gift_certificates (participant_id, nominal, serial) VALUES (?, ?, ?)'
+            'INSERT INTO holiday_gift_certificates (participant_id, certificate_id, nominal, serial)
+             VALUES (?, ?, ?, ?)'
         );
-        $stmt->execute([$participantId, number_format($nominal, 2, '.', ''), 'TMP-' . bin2hex(random_bytes(8))]);
+        $stmt->execute([
+            $participantId,
+            $certificateId,
+            number_format($nominal, 2, '.', ''),
+            'TMP-' . bin2hex(random_bytes(8)),
+        ]);
         $id = (int) $pdo->lastInsertId();
 
         $serial = 'NY-' . str_pad((string) $id, 6, '0', STR_PAD_LEFT);
@@ -62,6 +89,16 @@ class HolidayGiftCertificate extends Model
         $update->execute([$serial, $id]);
 
         return $id;
+    }
+
+    public static function activateReservedForParticipant(int $participantId): int
+    {
+        $stmt = Database::connection()->prepare(
+            'UPDATE holiday_gift_certificates SET status = "active"
+             WHERE participant_id = ? AND status = "reserved"'
+        );
+        $stmt->execute([$participantId]);
+        return $stmt->rowCount();
     }
 
     /**
@@ -80,17 +117,15 @@ class HolidayGiftCertificate extends Model
     }
 
     /**
-     * Перевести все активные экземпляры в статус 'expired'
+     * Перевести все неиспользованные экземпляры в статус 'expired'
      * (вызывается cron-скриптом после даты окончания акции).
-     *
-     * @return int количество истёкших экземпляров
      */
     public static function expireAllActive(): int
     {
         $stmt = Database::connection()->query(
             'UPDATE holiday_gift_certificates
              SET status = "expired", expired_at = NOW()
-             WHERE status = "active"'
+             WHERE status IN ("reserved", "active")'
         );
         return $stmt->rowCount();
     }
@@ -112,7 +147,7 @@ class HolidayGiftCertificate extends Model
     }
 
     /**
-     * Журнал списаний и истёкших (новые сверху).
+     * Журнал списаний, истёкших и аннулированных экземпляров (новые сверху).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -123,8 +158,8 @@ class HolidayGiftCertificate extends Model
              FROM holiday_gift_certificates hgc
              JOIN holiday_participants hp ON hp.id = hgc.participant_id
              LEFT JOIN users u ON u.id = hgc.redeemed_by
-             WHERE hgc.status IN ("redeemed", "expired")
-             ORDER BY COALESCE(hgc.redeemed_at, hgc.expired_at) DESC, hgc.id DESC'
+             WHERE hgc.status IN ("redeemed", "expired", "cancelled")
+             ORDER BY COALESCE(hgc.redeemed_at, hgc.expired_at, hgc.cancelled_at) DESC, hgc.id DESC'
         );
         return $stmt->fetchAll();
     }

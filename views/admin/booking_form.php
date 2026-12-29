@@ -42,7 +42,7 @@ $oldServiceIds = array_map('intval', (array) ($old['service_ids'] ?? []));
             <input type="tel" name="phone" id="phone" placeholder="+7 900 000-00-00" value="<?= e((string) ($old['phone'] ?? '')) ?>">
         </div>
 
-        <fieldset class="field-group">
+        <fieldset class="field-group" data-car-fields>
             <legend>Класс автомобиля</legend>
             <div class="segmented">
                 <?php foreach ($carClasses as $carClass): ?>
@@ -54,7 +54,7 @@ $oldServiceIds = array_map('intval', (array) ($old['service_ids'] ?? []));
             </div>
         </fieldset>
 
-        <div class="field-group">
+        <div class="field-group" data-car-fields>
             <label for="brand_model">Марка и модель <small>(необязательно)</small></label>
             <input type="text" name="brand_model" id="brand_model" placeholder="BMW X5" value="<?= e((string) ($old['brand_model'] ?? '')) ?>">
         </div>
@@ -65,11 +65,13 @@ $oldServiceIds = array_map('intval', (array) ($old['service_ids'] ?? []));
                 <?php foreach ($services as $service): ?>
                     <div class="card service-card"
                          data-price="<?= e((string) ($service['price_from'] ?? '')) ?>"
-                         data-prices="<?= e(json_encode($servicePrices[(int) $service['id']] ?? [], JSON_UNESCAPED_UNICODE)) ?>">
+                         data-prices="<?= e(json_encode($servicePrices[(int) $service['id']] ?? [], JSON_UNESCAPED_UNICODE)) ?>"
+                         data-pricing-type="<?= e((string) ($service['pricing_type'] ?? 'body')) ?>"
+                         data-requires-car="<?= ($service['pricing_type'] ?? 'body') === 'fixed' ? '0' : '1' ?>">
                         <label class="service-card-label">
                             <input type="checkbox" name="service_ids[]" value="<?= e((string) $service['id']) ?>" <?= in_array((int) $service['id'], $oldServiceIds, true) ? 'checked' : '' ?>>
                             <span class="service-card-title"><?= e($service['title']) ?></span>
-                            <span class="price"><?= e(price($service['price_from'] === null ? null : (float) $service['price_from'])) ?></span>
+                            <span class="price"><?= e(price($service['price_from'] === null ? null : (float) $service['price_from'], ($service['pricing_type'] ?? 'body') === 'fixed' ? '' : 'от ')) ?></span>
                         </label>
                     </div>
                 <?php endforeach; ?>

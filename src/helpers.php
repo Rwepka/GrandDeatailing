@@ -360,6 +360,21 @@ function car_classes(): array
 }
 
 /**
+ * Файл иконки класса автомобиля.
+ */
+function car_class_icon(string $carClass): string
+{
+    return [
+        'Седан' => 'car-sedan.png',
+        'Кроссовер / SUV' => 'car-crossover.png',
+        'Минивэн' => 'car-minivan.png',
+        'Купе / Спорт' => 'car-coupe.png',
+        'Универсал' => 'car-wagon.png',
+        'Хэтчбек' => 'car-hatchback.png',
+    ][$carClass] ?? 'car-sedan.png';
+}
+
+/**
  * Получить значение настройки сайта (с fallback по умолчанию).
  */
 function setting(string $key, ?string $default = null): ?string

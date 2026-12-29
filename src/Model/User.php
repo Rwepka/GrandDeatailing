@@ -82,6 +82,11 @@ class User extends Model
         $stmt->execute([$email, $id]);
     }
 
+    public static function generateTemporaryPassword(): string
+    {
+        return str_pad((string) random_int(0, 99999), 5, '0', STR_PAD_LEFT);
+    }
+
     public static function updatePassword(int $id, string $passwordHash): void
     {
         $stmt = Database::connection()->prepare('UPDATE users SET password_hash = ? WHERE id = ?');

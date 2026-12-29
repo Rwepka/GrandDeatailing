@@ -116,7 +116,7 @@ if ($pdo instanceof PDO) {
     if (in_array('services', $tables, true)) {
         try {
             $columns = $pdo->query('SHOW COLUMNS FROM services')->fetchAll(PDO::FETCH_COLUMN);
-            foreach (['short_description', 'description', 'includes', 'process', 'price_from'] as $column) {
+            foreach (['short_description', 'description', 'includes', 'process', 'price_from', 'pricing_type'] as $column) {
                 $add('services.' . $column, in_array($column, $columns, true), in_array($column, $columns, true) ? 'есть' : 'нет');
             }
         } catch (Throwable $e) {
@@ -132,6 +132,17 @@ if ($pdo instanceof PDO) {
             }
         } catch (Throwable $e) {
             $add('Колонки faqs', false, 'не удалось прочитать структуру');
+        }
+    }
+
+    if (in_array('holiday_gift_certificates', $tables, true)) {
+        try {
+            $columns = $pdo->query('SHOW COLUMNS FROM holiday_gift_certificates')->fetchAll(PDO::FETCH_COLUMN);
+            foreach (['participant_id', 'certificate_id', 'serial', 'status', 'cancelled_at'] as $column) {
+                $add('holiday_gift_certificates.' . $column, in_array($column, $columns, true), in_array($column, $columns, true) ? 'есть' : 'нет');
+            }
+        } catch (Throwable $e) {
+            $add('Колонки holiday_gift_certificates', false, 'не удалось прочитать структуру');
         }
     }
 

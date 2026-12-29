@@ -33,6 +33,7 @@ class AdminServiceController
             'services' => $pagination['items'],
             'pagination' => $pagination,
             'categoryTitles' => $categoryTitles,
+            'flash' => flash(),
         ]);
     }
 
@@ -158,6 +159,31 @@ class AdminServiceController
         redirect('/admin/services');
     }
 
+    public function delete(int $id): void
+    {
+        requireAdmin();
+
+        if (!csrf_verify($_POST['csrf_token'] ?? null)) {
+            http_response_code(419);
+            redirect('/admin/services');
+        }
+
+        $service = Service::find($id);
+        if ($service === null) {
+            redirect('/admin/services');
+        }
+
+        if (Service::hasBookings($id)) {
+            setFlash('Услугу нельзя удалить: она используется в заявках. Скройте её, чтобы убрать с сайта.');
+            redirect('/admin/services');
+        }
+
+        Service::delete($id);
+        AuditLog::record('service.delete', 'service', $id, (string) $service['title']);
+        setFlash('Услуга удалена.');
+        redirect('/admin/services');
+    }
+
     public function toggle(int $id): void
     {
         requireAdmin();
@@ -204,6 +230,7 @@ class AdminServiceController
             'includes' => trim((string) ($_POST['includes'] ?? '')),
             'process' => trim((string) ($_POST['process'] ?? '')),
             'price_from' => $priceFromRaw,
+            'pricing_type' => trim((string) ($_POST['pricing_type'] ?? 'body')),
             'duration_min' => trim((string) ($_POST['duration_min'] ?? '')),
             'category_id' => trim((string) ($_POST['category_id'] ?? '')),
             'prices' => $prices,
@@ -295,22 +322,30 @@ class AdminServiceController
             }
         }
 
-        // --- Базовая «цена от» (Хэтчбек); остальные цены считаются от неё ---
+        $pricingType = trim((string) ($_POST['pricing_type'] ?? 'body'));
+        if (!in_array($pricingType, ['body', 'fixed'], true)) {
+            $errors[] = 'Выберите корректный формат услуги.';
+            $pricingType = 'body';
+        }
+
+        // --- Базовая цена; для детейлинга остальные цены считаются от неё ---
         $basePrice = null;
         $basePriceRaw = trim((string) ($_POST['price_from'] ?? ''));
         if ($basePriceRaw !== '') {
             if (filter_var($basePriceRaw, FILTER_VALIDATE_FLOAT) === false) {
-                $errors[] = 'Цена «от» должна быть числом.';
+                $errors[] = $pricingType === 'fixed' ? 'Фиксированная цена должна быть числом.' : 'Цена «от» должна быть числом.';
             } elseif ((float) $basePriceRaw < 0) {
-                $errors[] = 'Цена «от» не может быть отрицательной.';
+                $errors[] = 'Цена не может быть отрицательной.';
             } else {
                 $basePrice = (float) $basePriceRaw;
             }
         }
 
         // Цены по кузовам всегда рассчитываются на сервере; POST-поля цен игнорируются.
-        $prices = ServicePriceCalculator::calculate($basePrice);
-        $priceFrom = $basePrice !== null ? ServicePriceCalculator::priceFrom($prices) : null;
+        $prices = $pricingType === 'body' ? ServicePriceCalculator::calculate($basePrice) : [];
+        $priceFrom = $pricingType === 'fixed'
+            ? $basePrice
+            : ($basePrice !== null ? ServicePriceCalculator::priceFrom($prices) : null);
 
         return [
             'data' => [
@@ -322,6 +357,7 @@ class AdminServiceController
                 'includes' => $includes !== '' ? $includes : null,
                 'process' => $process !== '' ? $process : null,
                 'price_from' => $priceFrom,
+                'pricing_type' => $pricingType,
                 'duration_min' => $durationMin,
                 'image' => null,
             ],

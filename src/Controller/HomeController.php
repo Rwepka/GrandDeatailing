@@ -27,7 +27,10 @@ class HomeController
                     'slug' => $s['slug'],
                     'title' => $s['title'],
                     'short_description' => trim((string) ($s['short_description'] ?? '')),
-                    'price' => price($s['price_from'] === null ? null : (float) $s['price_from']),
+                    'price' => price(
+                        $s['price_from'] === null ? null : (float) $s['price_from'],
+                        ($s['pricing_type'] ?? 'body') === 'fixed' ? '' : 'от '
+                    ),
                 ];
             },
             $activeServices

@@ -68,11 +68,15 @@ if ($faqs !== []) {
         <h2>Калькулятор стоимости</h2>
         <p class="lead">Выберите класс автомобиля и услуги — покажем примерную стоимость «от».</p>
         <form method="GET" action="<?= e(url('/booking')) ?>" class="calculator">
-            <div class="field-group">
+            <div class="field-group" data-car-fields>
                 <label>Класс автомобиля</label>
                 <div class="segmented">
                     <?php foreach ($carClasses ?? [] as $carClass): ?>
-                        <label class="option"><input type="radio" name="car_class" value="<?= e($carClass) ?>"><span><?= e($carClass) ?></span></label>
+                        <label class="option car-class-option">
+                            <input type="radio" name="car_class" value="<?= e($carClass) ?>">
+                            <img class="car-class-icon" src="<?= e(asset('img/' . car_class_icon($carClass))) ?>" alt="" width="64" height="32">
+                            <span><?= e($carClass) ?></span>
+                        </label>
                     <?php endforeach; ?>
                 </div>
             </div>
@@ -82,7 +86,9 @@ if ($faqs !== []) {
                     <?php foreach ($calculatorServices ?? [] as $s): ?>
                         <label class="calculator-service"
                                data-price="<?= e((string) ($s['price_from'] ?? '')) ?>"
-                               data-prices="<?= e(json_encode($servicePrices[(int) $s['id']] ?? [], JSON_UNESCAPED_UNICODE)) ?>">
+                               data-prices="<?= e(json_encode($servicePrices[(int) $s['id']] ?? [], JSON_UNESCAPED_UNICODE)) ?>"
+                               data-pricing-type="<?= e((string) ($s['pricing_type'] ?? 'body')) ?>"
+                               data-requires-car="<?= ($s['pricing_type'] ?? 'body') === 'fixed' ? '0' : '1' ?>">
                             <input type="checkbox" name="service_ids[]" value="<?= e((string) $s['id']) ?>">
                             <span><?= e((string) $s['title']) ?></span>
                         </label>

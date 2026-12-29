@@ -177,9 +177,17 @@ class BookingController
             $errors['service_ids'] = 'Выберите хотя бы одну услугу.';
         }
 
-        // --- Класс авто ---
+        // --- Класс авто нужен, если выбрана хотя бы одна услуга с ценой по кузову ---
+        $requiresCar = count($serviceIds) === 0;
+        foreach ($serviceIds as $sid) {
+            if (($activeById[$sid]['pricing_type'] ?? 'body') !== 'fixed') {
+                $requiresCar = true;
+                break;
+            }
+        }
+
         $carClass = trim((string) ($_POST['car_class'] ?? ''));
-        if (!in_array($carClass, self::CAR_CLASSES, true)) {
+        if ($requiresCar && !in_array($carClass, self::CAR_CLASSES, true)) {
             $errors['car_class'] = 'Выберите класс автомобиля.';
         }
 
@@ -229,9 +237,9 @@ class BookingController
             $comment = null;
         }
 
-        // car_info: «Класс — Марка/модель».
-        $carInfo = $carClass;
-        if ($brandModel !== '') {
+        // car_info: «Класс — Марка/модель» либо тип заявки без автомобиля.
+        $carInfo = $requiresCar ? $carClass : 'Обучение';
+        if ($requiresCar && $brandModel !== '') {
             $carInfo .= ' — ' . $brandModel;
         }
 
@@ -266,7 +274,9 @@ class BookingController
 
             foreach ($serviceIds as $sid) {
                 $service = $activeById[$sid];
-                $perBody = $pricesMap[$sid][$carClass] ?? null;
+                $perBody = ($service['pricing_type'] ?? 'body') === 'fixed'
+                    ? null
+                    : ($pricesMap[$sid][$carClass] ?? null);
                 $rawPrice = ($perBody !== null && $perBody !== '')
                     ? $perBody
                     : ($service['price_from'] ?? null);

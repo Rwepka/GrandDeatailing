@@ -240,9 +240,17 @@ class AdminController
             $errors[] = 'Выберите хотя бы одну услугу.';
         }
 
-        // --- Класс авто ---
+        // --- Класс авто нужен, если выбрана хотя бы одна услуга с ценой по кузову ---
+        $requiresCar = count($serviceIds) === 0;
+        foreach ($serviceIds as $sid) {
+            if (($activeById[$sid]['pricing_type'] ?? 'body') !== 'fixed') {
+                $requiresCar = true;
+                break;
+            }
+        }
+
         $carClass = $old['car_class'];
-        if (!in_array($carClass, self::CAR_CLASSES, true)) {
+        if ($requiresCar && !in_array($carClass, self::CAR_CLASSES, true)) {
             $errors[] = 'Выберите класс автомобиля.';
         }
 
@@ -290,8 +298,8 @@ class AdminController
             $comment = null;
         }
 
-        $carInfo = $carClass;
-        if ($brandModel !== '') {
+        $carInfo = $requiresCar ? $carClass : 'Обучение';
+        if ($requiresCar && $brandModel !== '') {
             $carInfo .= ' — ' . $brandModel;
         }
 
@@ -323,8 +331,9 @@ class AdminController
 
             foreach ($serviceIds as $sid) {
                 $service = $activeById[$sid];
-                // Цена зависит от выбранного мастером класса кузова, а не от «цены от».
-                $perBody = $servicePrices[$sid][$carClass] ?? null;
+                $perBody = ($service['pricing_type'] ?? 'body') === 'fixed'
+                    ? null
+                    : ($servicePrices[$sid][$carClass] ?? null);
                 $rawPrice = ($perBody !== null && $perBody !== '')
                     ? $perBody
                     : ($service['price_from'] ?? null);
@@ -468,8 +477,8 @@ class AdminController
             return;
         }
 
-        // Иначе создаём нового клиента с временным паролем (128 бит).
-        $password = bin2hex(random_bytes(16));
+        // Иначе создаём нового клиента с временным паролем.
+        $password = User::generateTemporaryPassword();
 
         $clientRoleId = (int) (Database::connection()->query("SELECT id FROM roles WHERE code = 'client'")->fetchColumn() ?: 1);
 

@@ -41,7 +41,10 @@ class ServiceController
         $category = Category::find((int) $service['category_id']);
         $categoryTitle = $category['title'] ?? null;
         $prices = ServicePrice::forService((int) $service['id']);
-        $priceText = price($service['price_from'] === null ? null : (float) $service['price_from']);
+        $priceText = price(
+    $service['price_from'] === null ? null : (float) $service['price_from'],
+    ($service['pricing_type'] ?? 'body') === 'fixed' ? '' : 'от '
+);
 
         $shortDescription = trim((string) ($service['short_description'] ?? ''));
         $fullDescription = trim((string) ($service['description'] ?? ''));

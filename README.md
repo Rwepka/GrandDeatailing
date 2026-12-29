@@ -6,7 +6,7 @@
 
 **Архитектура:** единая точка входа `public/index.php` (фронт-контроллер) → `src/Core/Router` → контроллер (`src/Controller`) → модель (`src/Model`) → представление (`views`).
 
-**Документация:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — архитектура и стандарты; [docs/TZ-NEWYEAR-PROMO.md](docs/TZ-NEWYEAR-PROMO.md) — ТЗ новогодней акции; [docs/QA-REPORT.md](docs/QA-REPORT.md) — проверки; [docs/SEO-DEPLOY.md](docs/SEO-DEPLOY.md) — выкладка и индексация.
+**Документация:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — архитектура и стандарты; [docs/TZ-NEWYEAR-PROMO.md](docs/TZ-NEWYEAR-PROMO.md) — ТЗ новогодней акции; [docs/QA-REPORT.md](docs/QA-REPORT.md) — проверки; [docs/SEO-DEPLOY.md](docs/SEO-DEPLOY.md) — выкладка и индексация; [docs/VUE-ADOPTION.md](docs/VUE-ADOPTION.md) — выводы и рекомендация по возможному внедрению Vue.
 
 ---
 
@@ -101,6 +101,8 @@ mysql -u <user> -p <db> < database/migrations/009_holiday_promo.sql
 mysql -u <user> -p <db> < database/migrations/010_holiday_gift_open_at.sql
 mysql -u <user> -p <db> < database/migrations/011_holiday_certificate_instances.sql
 mysql -u <user> -p <db> < database/migrations/012_holiday_certificate_expire.sql
+mysql -u <user> -p <db> < database/migrations/013_service_pricing_type.sql
+mysql -u <user> -p <db> < database/migrations/014_holiday_certificate_reservations.sql
 ```
 
 Все миграции идемпотентны (повторный запуск безопасен).
@@ -119,7 +121,7 @@ php /path/to/site/scripts/cleanup_unverified_clients.php
 php /path/to/site/scripts/holiday_expire_certificates.php
 ```
 
-Переводит активные новогодние сертификаты в статус «истёк» на следующий день после даты окончания акции.
+Переводит активные и зарезервированные новогодние сертификаты в статус «истёк» на следующий день после даты окончания акции. Временные пароли, создаваемые администратором при регистрации, верификации и сбросе, состоят из 5 цифр; после входа клиент обязан задать собственный пароль.
 
 ---
 
@@ -190,7 +192,7 @@ site/
 │   └── Model/              # User, Booking, Service, ServicePrice, LoginAttempt, AuditLog, Setting, …
 ├── views/                  # layout, admin, cabinet, публичные страницы
 ├── config/                 # config.php (не коммитится) + config.example.php + production-шаблон
-├── database/               # schema.sql, seed.sql, migrations/001–011
+├── database/               # schema.sql, seed.sql, migrations/001–013
 ├── scripts/                # preflight.php, build-release.php, IndexNow, cleanup cron
 ├── storage/                # sessions/, uploads/ (вне веб-корня)
 ├── router.php              # router для встроенного сервера PHP (php -S)

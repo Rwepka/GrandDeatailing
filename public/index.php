@@ -93,6 +93,7 @@ $router->post('/admin/services', [AdminServiceController::class, 'store']);
 $router->get('/admin/services/{id}/edit', [AdminServiceController::class, 'edit']);
 $router->post('/admin/services/{id}', [AdminServiceController::class, 'update']);
 $router->post('/admin/services/{id}/toggle', [AdminServiceController::class, 'toggle']);
+$router->post('/admin/services/{id}/delete', [AdminServiceController::class, 'delete']);
 $router->get('/admin/reviews', [AdminReviewController::class, 'index']);
 $router->post('/admin/reviews/{id}/toggle', [AdminReviewController::class, 'toggle']);
 $router->get('/admin/posts', [AdminPostController::class, 'index']);

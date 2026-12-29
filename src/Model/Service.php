@@ -6,7 +6,7 @@ namespace App\Model;
 use App\Core\Database;
 
 /**
- * Модель услуги детейлинга (таблица services).
+ * Модель услуги студии (таблица services).
  */
 class Service extends Model
 {
@@ -68,6 +68,7 @@ class Service extends Model
      *     includes?: string|null,
      *     process?: string|null,
      *     price_from?: float|null,
+     *     pricing_type?: string,
      *     duration_min?: int|null,
      *     image?: string|null,
      *     is_active?: int|bool
@@ -77,8 +78,8 @@ class Service extends Model
     {
         $stmt = Database::connection()->prepare(
             'INSERT INTO services
-                (category_id, title, slug, short_description, description, includes, process, price_from, duration_min, image, is_active)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                (category_id, title, slug, short_description, description, includes, process, price_from, pricing_type, duration_min, image, is_active)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
         $stmt->execute([
@@ -90,6 +91,7 @@ class Service extends Model
             $data['includes'] ?? null,
             $data['process'] ?? null,
             $data['price_from'] ?? null,
+            $data['pricing_type'] ?? 'body',
             $data['duration_min'] ?? null,
             $data['image'] ?? null,
             $data['is_active'] ?? 1,
@@ -110,6 +112,7 @@ class Service extends Model
      *     includes?: string|null,
      *     process?: string|null,
      *     price_from?: float|null,
+     *     pricing_type?: string,
      *     duration_min?: int|null
      * } $data
      */
@@ -118,7 +121,7 @@ class Service extends Model
         $stmt = Database::connection()->prepare(
             'UPDATE services
                 SET category_id = ?, title = ?, slug = ?, short_description = ?, description = ?,
-                    includes = ?, process = ?, price_from = ?, duration_min = ?
+                    includes = ?, process = ?, price_from = ?, pricing_type = ?, duration_min = ?
               WHERE id = ?'
         );
 
@@ -131,9 +134,23 @@ class Service extends Model
             $data['includes'] ?? null,
             $data['process'] ?? null,
             $data['price_from'] ?? null,
+            $data['pricing_type'] ?? 'body',
             $data['duration_min'] ?? null,
             $id,
         ]);
+    }
+
+    public static function hasBookings(int $id): bool
+    {
+        $stmt = Database::connection()->prepare('SELECT 1 FROM booking_items WHERE service_id = ? LIMIT 1');
+        $stmt->execute([$id]);
+        return $stmt->fetchColumn() !== false;
+    }
+
+    public static function delete(int $id): void
+    {
+        $stmt = Database::connection()->prepare('DELETE FROM services WHERE id = ?');
+        $stmt->execute([$id]);
     }
 
     /**

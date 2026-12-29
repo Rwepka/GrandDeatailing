@@ -249,9 +249,10 @@ class HolidayPromoService
         if ($status === 'done' && ($participant['status'] ?? '') === 'pending') {
             HolidayParticipant::markServiceDone((int) $participant['id']);
         }
-        if ($status === 'cancelled' && ($participant['status'] ?? '') !== 'gift_received') {
-            HolidayParticipant::markCancelled((int) $participant['id']);
-        } elseif ($status !== 'cancelled' && !empty($participant['cancelled_at'])) {
+        if ($status === 'cancelled') {
+            self::cancelParticipant((int) $participant['id']);
+        } elseif (!empty($participant['cancelled_at'])
+            && !HolidayGiftCertificate::hasCancelledForParticipant((int) $participant['id'])) {
             HolidayParticipant::clearCancelled((int) $participant['id']);
         }
     }
@@ -298,8 +299,13 @@ class HolidayPromoService
                 return ['ok' => false, 'error' => 'Участие отменено.'];
             }
 
-            // Уже подтверждённый участник — идемпотентный успех.
+            // Уже подтверждённый участник — при необходимости резервируем номера.
             if (!empty($participant['user_id']) && !empty($participant['user_verified_at'])) {
+                $reservation = self::reserveCertificates($participant);
+                if (empty($reservation['ok'])) {
+                    $pdo->rollBack();
+                    return $reservation;
+                }
                 $pdo->commit();
                 return ['ok' => true, 'created' => false, 'password' => null, 'phone' => (string) $participant['phone']];
             }
@@ -344,7 +350,7 @@ class HolidayPromoService
                     }
                 }
             } else {
-                $password = bin2hex(random_bytes(16));
+                $password = User::generateTemporaryPassword();
                 $userId = User::create([
                     'role_id' => self::clientRoleId(),
                     'name' => (string) $participant['client_name'],
@@ -360,6 +366,13 @@ class HolidayPromoService
                 }
                 AuditLog::record('client.create', 'client', $userId, 'holiday_participant=' . $participantId);
                 $created = true;
+            }
+
+            $participant['user_id'] = (int) ($user['id'] ?? $userId);
+            $reservation = self::reserveCertificates($participant);
+            if (empty($reservation['ok'])) {
+                $pdo->rollBack();
+                return $reservation;
             }
 
             $pdo->commit();
@@ -473,8 +486,159 @@ class HolidayPromoService
     }
 
     /**
-     * Выдать сертификаты участнику: по одному экземпляру на каждый
-     * положенный сертификат, номинал — случайный из остатков пула.
+     * Зарезервировать все положенные экземпляры внутри блокировки участника.
+     *
+     * @return array{ok: bool, error?: string, count?: int}
+     */
+    private static function reserveCertificates(array $participant): array
+    {
+        $participantId = (int) ($participant['id'] ?? 0);
+        if (HolidayGiftCertificate::countIssuedForParticipant($participantId) > 0) {
+            return ['ok' => true, 'count' => 0];
+        }
+
+        $wanted = self::certificatesCountForAmount((float) ($participant['amount'] ?? 0));
+        $pdo = Database::connection();
+        $certificates = $pdo->query(
+            'SELECT id, nominal, remaining FROM holiday_certificates ORDER BY id FOR UPDATE'
+        )->fetchAll();
+
+        $total = 0;
+        foreach ($certificates as $certificate) {
+            $total += (int) $certificate['remaining'];
+        }
+        if ($total < $wanted) {
+            return [
+                'ok' => false,
+                'error' => 'Недостаточно сертификатов для подтверждения: нужно ' . $wanted . ', доступно ' . $total . '.',
+            ];
+        }
+
+        $decrement = $pdo->prepare(
+            'UPDATE holiday_certificates SET remaining = remaining - 1 WHERE id = ? AND remaining > 0'
+        );
+        for ($i = 0; $i < $wanted; $i++) {
+            $total = 0;
+            foreach ($certificates as $certificate) {
+                $total += (int) $certificate['remaining'];
+            }
+            $pick = random_int(1, $total);
+            $chosenIndex = null;
+            foreach ($certificates as $index => $certificate) {
+                $pick -= (int) $certificate['remaining'];
+                if ($pick <= 0) {
+                    $chosenIndex = $index;
+                    break;
+                }
+            }
+            if ($chosenIndex === null) {
+                throw new \RuntimeException('Не удалось выбрать сертификат из пула.');
+            }
+
+            $certificateId = (int) $certificates[$chosenIndex]['id'];
+            $decrement->execute([$certificateId]);
+            if ($decrement->rowCount() !== 1) {
+                throw new \RuntimeException('Остаток сертификатов изменился во время резервирования.');
+            }
+            HolidayGiftCertificate::createForParticipant(
+                $participantId,
+                $certificateId,
+                (float) $certificates[$chosenIndex]['nominal']
+            );
+            $certificates[$chosenIndex]['remaining']--;
+        }
+
+        return ['ok' => true, 'count' => $wanted];
+    }
+
+    /**
+     * Дозарезервировать номера для подтверждённых до этой доработки клиентов.
+     */
+    public static function ensureCertificatesReserved(int $participantId): array
+    {
+        $pdo = Database::connection();
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare('SELECT * FROM holiday_participants WHERE id = ? FOR UPDATE');
+            $stmt->execute([$participantId]);
+            $participant = $stmt->fetch();
+            if ($participant === false || !empty($participant['cancelled_at'])) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Участие недоступно.'];
+            }
+            $result = self::reserveCertificates($participant);
+            if (empty($result['ok'])) {
+                $pdo->rollBack();
+                return $result;
+            }
+            $pdo->commit();
+            return $result;
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private static function cancelParticipant(int $participantId): void
+    {
+        $pdo = Database::connection();
+        $pdo->beginTransaction();
+        try {
+            $stmt = $pdo->prepare('SELECT id FROM holiday_participants WHERE id = ? FOR UPDATE');
+            $stmt->execute([$participantId]);
+            if ($stmt->fetch() === false) {
+                $pdo->rollBack();
+                return;
+            }
+
+            HolidayParticipant::markCancelled($participantId);
+            $certificates = $pdo->prepare(
+                'SELECT id, certificate_id FROM holiday_gift_certificates
+                 WHERE participant_id = ? AND status IN ("reserved", "active")
+                 FOR UPDATE'
+            );
+            $certificates->execute([$participantId]);
+            $cancel = $pdo->prepare(
+                'UPDATE holiday_gift_certificates
+                 SET status = "cancelled", cancelled_at = NOW()
+                 WHERE id = ? AND status IN ("reserved", "active")'
+            );
+            $restore = $pdo->prepare(
+                'UPDATE holiday_certificates SET remaining = remaining + 1 WHERE id = ?'
+            );
+            $cancelled = 0;
+            foreach ($certificates->fetchAll() as $certificate) {
+                $cancel->execute([(int) $certificate['id']]);
+                if ($cancel->rowCount() !== 1) {
+                    continue;
+                }
+                $cancelled++;
+                if (!empty($certificate['certificate_id'])) {
+                    $restore->execute([(int) $certificate['certificate_id']]);
+                }
+            }
+            $pdo->commit();
+
+            if ($cancelled > 0) {
+                AuditLog::record(
+                    'holiday.certificate.cancel',
+                    'holiday_participant',
+                    $participantId,
+                    'count=' . $cancelled
+                );
+            }
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Открыть все заранее закреплённые за участником сертификаты.
      *
      * @return array{ok: bool, error?: string, count?: int, shortage?: bool, already?: bool}
      */
@@ -534,59 +698,11 @@ class HolidayPromoService
                 return ['ok' => false, 'error' => 'Срок акции истёк.'];
             }
 
-            $wanted = self::certificatesCountForAmount((float) ($participant['amount'] ?? 0));
-
-            $issued = 0;
-            $shortage = false;
-            for ($i = 0; $i < $wanted; $i++) {
-                $certs = $pdo->query(
-                    'SELECT id, nominal, remaining
-                     FROM holiday_certificates
-                     WHERE remaining > 0
-                     ORDER BY id
-                     FOR UPDATE'
-                )->fetchAll();
-
-                $total = 0;
-                foreach ($certs as $cert) {
-                    $total += (int) $cert['remaining'];
-                }
-                if ($total <= 0) {
-                    // Пул закончился раньше, чем выдали все положенные.
-                    $shortage = true;
-                    break;
-                }
-
-                $pick = random_int(1, $total);
-                $chosen = null;
-                foreach ($certs as $cert) {
-                    $pick -= (int) $cert['remaining'];
-                    if ($pick <= 0) {
-                        $chosen = $cert;
-                        break;
-                    }
-                }
-                if ($chosen === null) {
-                    $pdo->rollBack();
-                    return ['ok' => false, 'error' => 'Не удалось выбрать сертификат. Попробуйте ещё раз.'];
-                }
-
-                $dec = $pdo->prepare(
-                    'UPDATE holiday_certificates SET remaining = remaining - 1 WHERE id = ? AND remaining > 0'
-                );
-                $dec->execute([(int) $chosen['id']]);
-                if ($dec->rowCount() !== 1) {
-                    $pdo->rollBack();
-                    return ['ok' => false, 'error' => 'Не удалось зарезервировать сертификат. Попробуйте ещё раз.'];
-                }
-
-                HolidayGiftCertificate::createForParticipant($participantId, (float) $chosen['nominal']);
-                $issued++;
-            }
-
-            if ($issued === 0) {
+            $issued = HolidayGiftCertificate::activateReservedForParticipant($participantId);
+            $count = HolidayGiftCertificate::countIssuedForParticipant($participantId);
+            if ($count === 0) {
                 $pdo->rollBack();
-                return ['ok' => false, 'error' => 'Сертификаты закончились. Обратитесь к администратору.'];
+                return ['ok' => false, 'error' => 'Сертификаты ещё не закреплены. Обратитесь к администратору.'];
             }
 
             HolidayParticipant::markGiftReceived($participantId);
@@ -596,9 +712,9 @@ class HolidayPromoService
                 'holiday.gift.issue',
                 'holiday_participant',
                 $participantId,
-                'issued=' . $issued . ($shortage ? ' SHORTAGE' : '')
+                'activated=' . $issued . ', total=' . $count
             );
-            return ['ok' => true, 'count' => $issued, 'shortage' => $shortage, 'already' => false];
+            return ['ok' => true, 'count' => $count, 'shortage' => false, 'already' => false];
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -634,7 +750,7 @@ class HolidayPromoService
 
         try {
             $stmt = $pdo->prepare(
-                'SELECT hgc.*, hp.client_name, hp.phone
+                'SELECT hgc.*, hp.client_name, hp.phone, hp.cancelled_at AS participation_cancelled_at
                  FROM holiday_gift_certificates hgc
                  JOIN holiday_participants hp ON hp.id = hgc.participant_id
                  WHERE hgc.serial = ?
@@ -657,6 +773,14 @@ class HolidayPromoService
             if (($certificate['status'] ?? '') === 'expired') {
                 $pdo->rollBack();
                 return ['ok' => false, 'error' => 'Срок действия сертификата истёк вместе с окончанием акции.'];
+            }
+            if (($certificate['status'] ?? '') === 'cancelled' || !empty($certificate['participation_cancelled_at'])) {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Сертификат аннулирован вместе с отменой заявки.'];
+            }
+            if (($certificate['status'] ?? '') === 'reserved') {
+                $pdo->rollBack();
+                return ['ok' => false, 'error' => 'Сертификат ещё не открыт клиентом.'];
             }
 
             if (!HolidayGiftCertificate::markRedeemed((int) $certificate['id'], $adminUserId)) {
@@ -713,6 +837,16 @@ class HolidayPromoService
         if (!empty($participant['booking_id'])) {
             self::syncByBooking((int) $participant['booking_id']);
             $participant = HolidayParticipant::findForUser($userId);
+        }
+        if ($participant !== null
+            && !empty($participant['user_verified_at'])
+            && empty($participant['cancelled_at'])
+            && HolidayGiftCertificate::countIssuedForParticipant((int) $participant['id']) === 0) {
+            try {
+                self::ensureCertificatesReserved((int) $participant['id']);
+            } catch (\Throwable $e) {
+                error_log('Holiday certificate reservation failed: ' . $e->getMessage());
+            }
         }
         return $participant;
     }

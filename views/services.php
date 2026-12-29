@@ -11,7 +11,7 @@ $crumbs = [
     <div class="container">
         <?php require BASE_PATH . '/views/partials/breadcrumbs.php'; ?>
         <h1>Услуги детейлинга</h1>
-        <p class="lead">Полировка, керамика, защитная плёнка, тонировка, химчистка и мойка. Цены указаны «от» — итоговую стоимость подтверждаем после осмотра автомобиля.</p>
+        <p class="lead">Полировка, керамика, защитная плёнка, тонировка, химчистка, мойка и обучение. Стоимость детейлинга зависит от класса автомобиля; для обучения указана фиксированная цена.</p>
 
         <?php foreach ($categories as $cat): ?>
             <?php $catServices = $servicesByCategory[(int) $cat['id']] ?? []; ?>
@@ -27,7 +27,7 @@ $crumbs = [
                         <?php if ($short !== ''): ?>
                             <p class="card-text"><?= e($short) ?></p>
                         <?php endif; ?>
-                        <p class="price"><?= e(price($service['price_from'] === null ? null : (float) $service['price_from'])) ?></p>
+                        <p class="price"><?= e(price($service['price_from'] === null ? null : (float) $service['price_from'], ($service['pricing_type'] ?? 'body') === 'fixed' ? '' : 'от ')) ?></p>
                     </div>
                 <?php endforeach; ?>
             </div>

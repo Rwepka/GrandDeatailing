@@ -43,7 +43,11 @@ if ($durationMin === null) {
 
 $slug = (string) ($service['slug'] ?? '');
 $title = (string) ($service['title'] ?? 'Услуга');
-$priceText = price($service['price_from'] === null ? null : (float) $service['price_from']);
+$isFixedPrice = ($service['pricing_type'] ?? 'body') === 'fixed';
+$priceText = price(
+    $service['price_from'] === null ? null : (float) $service['price_from'],
+    $isFixedPrice ? '' : 'от '
+);
 
 $shortDescription = trim((string) ($service['short_description'] ?? ''));
 $fullDescription = trim((string) ($service['description'] ?? ''));
@@ -56,7 +60,7 @@ $serviceSchema = [
     '@context' => 'https://schema.org',
     '@type' => 'Service',
     'name' => $title,
-    'serviceType' => 'Детейлинг',
+    'serviceType' => $isFixedPrice ? 'Обучение' : 'Детейлинг',
     'description' => $lead !== '' ? $lead : $title,
     'provider' => [
         '@type' => 'AutoWash',
@@ -144,7 +148,7 @@ $crumbs = [
                 <div class="service-aside-card">
                     <p class="aside-label">Стоимость</p>
                     <p class="price-xl"><?= e($priceText) ?></p>
-                    <p class="aside-note">Итоговая цена зависит от класса автомобиля и состояния кузова. Подтвердим после осмотра.</p>
+                    <p class="aside-note"><?= $isFixedPrice ? 'Фиксированная стоимость обучения. Запись и доступные даты подтвердим после заявки.' : 'Итоговая цена зависит от класса автомобиля и состояния кузова. Подтвердим после осмотра.' ?></p>
                     <a href="<?= e(url('/booking')) ?>" class="btn btn-accent">Записаться</a>
                     <a href="<?= e(url('/contacts')) ?>" class="btn btn-outline">Контакты</a>
                 </div>

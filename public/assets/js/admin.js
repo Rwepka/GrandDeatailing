@@ -418,11 +418,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const form = baseInput.closest('form') || document;
     const priceInputs = form.querySelectorAll('[data-price-auto]');
-    if (priceInputs.length === 0) {
-        return;
-    }
+    const pricingType = document.getElementById('pricing_type');
+    const bodyPrices = document.getElementById('body-prices');
+    const priceLabel = document.getElementById('price-from-label');
+    const priceHint = document.getElementById('price-from-hint');
+
+    const updatePricingType = () => {
+        const fixed = pricingType?.value === 'fixed';
+        if (bodyPrices) {
+            bodyPrices.hidden = fixed;
+        }
+        if (priceLabel) {
+            priceLabel.textContent = fixed ? 'Фиксированная цена, ₽' : 'Цена от, ₽';
+        }
+        if (priceHint) {
+            priceHint.textContent = fixed ? '' : '(базовая цена; остальные цены рассчитаются автоматически)';
+        }
+    };
 
     const calculate = () => {
+        if (pricingType?.value === 'fixed') {
+            return;
+        }
         const raw = baseInput.value.trim().replace(',', '.');
         const basePrice = raw === '' ? null : Number(raw);
         const valid = basePrice !== null && Number.isFinite(basePrice) && basePrice >= 0;
@@ -442,5 +459,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     baseInput.addEventListener('input', calculate);
     baseInput.addEventListener('change', calculate);
+    pricingType?.addEventListener('change', () => {
+        updatePricingType();
+        calculate();
+    });
+    updatePricingType();
     calculate();
 });

@@ -15,7 +15,8 @@ INSERT IGNORE INTO roles (code, title) VALUES
 INSERT IGNORE INTO categories (title, slug) VALUES
     ('Детейлинг кузова', 'deteyling-kuzova'),
     ('Детейлинг салона', 'deteyling-salona'),
-    ('Комплексные программы', 'kompleks');
+    ('Комплексные программы', 'kompleks'),
+    ('Обучение', 'obuchenie');
 
 -- Услуги (category_id подставляется через подзапрос по slug)
 INSERT IGNORE INTO services (title, slug, short_description, price_from, duration_min, category_id) VALUES
