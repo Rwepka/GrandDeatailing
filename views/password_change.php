@@ -35,7 +35,14 @@ $errors = $errors ?? [];
                     <label for="password_confirmation">Повторите новый пароль</label>
                     <input type="password" name="password_confirmation" id="password_confirmation">
                 </div>
-                <button type="submit" class="btn btn-accent">Сохранить и продолжить</button>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-accent">Сохранить и продолжить</button>
+                </div>
+            </form>
+            <form method="POST" action="<?= e(url('/logout')) ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="redirect_to" value="/login">
+                <button type="submit" class="btn btn-outline">Выйти и сменить аккаунт</button>
             </form>
         </div>
     </div>

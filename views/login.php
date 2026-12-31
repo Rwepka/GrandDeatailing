@@ -7,6 +7,9 @@
  */
 $errors = $errors ?? [];
 $old = $old ?? [];
+$loginType = ($old['login_type'] ?? 'phone') === 'email' ? 'email' : 'phone';
+$phoneLogin = $loginType === 'phone' ? (string) ($old['login'] ?? '+7') : '+7';
+$emailLogin = $loginType === 'email' ? (string) ($old['login'] ?? '') : '';
 ?>
 <section class="section">
     <div class="container">
@@ -27,12 +30,18 @@ $old = $old ?? [];
 
             <form method="POST" action="<?= e(url('/login')) ?>" novalidate>
                 <?= csrf_field() ?>
+                <input type="hidden" name="login_type" id="login-type" value="<?= e($loginType) ?>">
 
-                <div class="field-group">
-                    <label for="login">Телефон или email</label>
-                    <input type="text" name="login" id="login" placeholder="+7 900 000-00-00 или you@example.com" value="<?= e((string) ($old['login'] ?? '')) ?>" autocomplete="username"<?= field_aria($errors, 'login', 'err-login') ?>>
-                    <?php if ($err = field_error($errors, 'login')): ?><p class="field-error" id="err-login"><?= e($err) ?></p><?php endif; ?>
+                <div class="field-group" id="login-phone-field"<?= $loginType === 'email' ? ' hidden' : '' ?>>
+                    <label for="login-phone">Номер телефона</label>
+                    <input type="tel" name="login" id="login-phone" placeholder="+7 (900) 000-00-00" value="<?= e($phoneLogin) ?>" inputmode="tel" autocomplete="username"<?= field_aria($errors, 'login', 'err-login') ?><?= $loginType === 'email' ? ' disabled' : '' ?>>
                 </div>
+                <div class="field-group" id="login-email-field"<?= $loginType === 'phone' ? ' hidden' : '' ?>>
+                    <label for="login-email">Email</label>
+                    <input type="email" name="login" id="login-email" placeholder="you@example.com" value="<?= e($emailLogin) ?>" autocomplete="username"<?= field_aria($errors, 'login', 'err-login') ?><?= $loginType === 'phone' ? ' disabled' : '' ?>>
+                </div>
+                <?php if ($err = field_error($errors, 'login')): ?><p class="field-error" id="err-login"><?= e($err) ?></p><?php endif; ?>
+                <button type="button" class="auth-link" data-login-switch data-phone-label="Вход по email" data-email-label="Вход по телефону"><?= $loginType === 'phone' ? 'Вход по email' : 'Вход по телефону' ?></button>
 
                 <div class="field-group">
                     <label for="password">Пароль</label>

@@ -1671,8 +1671,16 @@ p + .btn,
 }
 
 /* Стандартная ссылка в карточке входа */
-.site-main .card a.auth-link {
+.site-main .card a.auth-link,
+.site-main .card button.auth-link {
     color: var(--blue);
+}
+.site-main .card button.auth-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    cursor: pointer;
 }
 .auth-link:hover {
     text-decoration: underline;

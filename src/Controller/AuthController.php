@@ -198,6 +198,7 @@ class AuthController
 
         $old = [
             'login' => trim((string) ($_POST['login'] ?? '')),
+            'login_type' => ($_POST['login_type'] ?? 'phone') === 'email' ? 'email' : 'phone',
         ];
 
         // CSRF-защита.
@@ -214,8 +215,13 @@ class AuthController
         $errors = [];
 
         $login = trim((string) ($_POST['login'] ?? ''));
+        $loginType = $old['login_type'];
         if ($login === '') {
-            $errors['login'] = 'Укажите телефон или email.';
+            $errors['login'] = $loginType === 'email' ? 'Укажите email.' : 'Укажите номер телефона.';
+        } elseif ($loginType === 'email' && filter_var($login, FILTER_VALIDATE_EMAIL) === false) {
+            $errors['login'] = 'Укажите корректный email.';
+        } elseif ($loginType === 'phone' && strlen((string) preg_replace('/\D+/', '', $this->normalizePhone($login))) !== 11) {
+            $errors['login'] = 'Введите номер телефона полностью.';
         }
 
         $password = (string) ($_POST['password'] ?? '');
@@ -225,7 +231,7 @@ class AuthController
 
         $user = null;
         if ($errors === []) {
-            if (str_contains($login, '@')) {
+            if ($loginType === 'email') {
                 $user = User::findByEmail($login);
             } else {
                 $user = User::findByPhone($this->normalizePhone($login));
@@ -291,7 +297,7 @@ class AuthController
 
         forgetRememberUser();
         logout();
-        redirect('/');
+        redirect(($_POST['redirect_to'] ?? '') === '/login' ? '/login' : '/');
     }
 
     /**

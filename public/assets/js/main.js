@@ -455,6 +455,28 @@ document.addEventListener('DOMContentLoaded', () => {
         if (input.value) input.value = formatPhone(input.value);
     });
 
+    document.querySelectorAll('[data-login-switch]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const typeInput = document.getElementById('login-type');
+            const phoneField = document.getElementById('login-phone-field');
+            const emailField = document.getElementById('login-email-field');
+            const phoneInput = document.getElementById('login-phone');
+            const emailInput = document.getElementById('login-email');
+            if (!typeInput || !phoneField || !emailField || !phoneInput || !emailInput) {
+                return;
+            }
+
+            const showEmail = typeInput.value !== 'email';
+            typeInput.value = showEmail ? 'email' : 'phone';
+            phoneField.hidden = showEmail;
+            emailField.hidden = !showEmail;
+            phoneInput.disabled = showEmail;
+            emailInput.disabled = !showEmail;
+            button.textContent = showEmail ? button.dataset.emailLabel : button.dataset.phoneLabel;
+            (showEmail ? emailInput : phoneInput).focus();
+        });
+    });
+
     // Фокус на первое невалидное поле (a11y).
     const firstInvalid = Array.from(document.querySelectorAll('[aria-invalid="true"]'))
         .find((el) => el.offsetParent !== null);
