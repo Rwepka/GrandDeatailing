@@ -6,7 +6,7 @@ namespace App\Model;
 use App\Core\Database;
 
 /**
- * Закреплённые за участниками экземпляры сертификатов с уникальными serial.
+ * Закреплённые за участниками экземпляры с внутренним serial и публичным номером.
  */
 class HolidayGiftCertificate extends Model
 {
@@ -63,36 +63,46 @@ class HolidayGiftCertificate extends Model
      *
      * @return array<string, mixed>|null
      */
-    public static function findBySerialWithOwner(string $serial): ?array
+    public static function findByPublicNumberWithOwner(int $publicNumber): ?array
     {
         $stmt = Database::connection()->prepare(
             'SELECT hgc.*, hp.client_name, hp.phone, hp.user_id, hp.cancelled_at AS participation_cancelled_at
              FROM holiday_gift_certificates hgc
              JOIN holiday_participants hp ON hp.id = hgc.participant_id
-             WHERE hgc.serial = ?
+             WHERE hgc.public_number = ?
              LIMIT 1'
         );
-        $stmt->execute([$serial]);
+        $stmt->execute([$publicNumber]);
         $row = $stmt->fetch();
         return $row === false ? null : $row;
     }
 
     /**
      * Создать экземпляр. Вызов внутри транзакции резервирования.
-     * serial сначала уникальный временный, затем — NY-000123 по id.
+     * serial остаётся внутренним идентификатором, public_number выбирается случайно из 1–50.
      */
     public static function createForParticipant(int $participantId, int $certificateId, float $nominal): int
     {
         $pdo = Database::connection();
+        $usedNumbers = $pdo->query(
+            'SELECT public_number FROM holiday_gift_certificates WHERE public_number IS NOT NULL'
+        )->fetchAll(\PDO::FETCH_COLUMN);
+        $availableNumbers = array_values(array_diff(range(1, 50), array_map('intval', $usedNumbers)));
+        if ($availableNumbers === []) {
+            throw new \RuntimeException('Свободные номера сертификатов от 1 до 50 закончились.');
+        }
+        $publicNumber = $availableNumbers[random_int(0, count($availableNumbers) - 1)];
+
         $stmt = $pdo->prepare(
-            'INSERT INTO holiday_gift_certificates (participant_id, certificate_id, nominal, serial)
-             VALUES (?, ?, ?, ?)'
+            'INSERT INTO holiday_gift_certificates (participant_id, certificate_id, nominal, serial, public_number)
+             VALUES (?, ?, ?, ?, ?)'
         );
         $stmt->execute([
             $participantId,
             $certificateId,
             number_format($nominal, 2, '.', ''),
             'TMP-' . bin2hex(random_bytes(8)),
+            $publicNumber,
         ]);
         $id = (int) $pdo->lastInsertId();
 

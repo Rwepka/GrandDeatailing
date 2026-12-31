@@ -67,14 +67,14 @@ $crumbs = [
                                         <?php foreach ($certificates as $certificate): ?>
                                             <?php
                                             $nominal = (float) ($certificate['nominal'] ?? 0);
-                                            $certificateNumber = (string) ($certificate['serial'] ?? '');
+                                            $certificateNumber = (string) ($certificate['public_number'] ?? '');
                                             $certificateStatus = (string) ($certificate['status'] ?? 'active');
                                             require BASE_PATH . '/views/partials/holiday-certificate.php';
                                             ?>
                                         <?php endforeach; ?>
                                     </div>
                                 <?php endif; ?>
-                                <p class="gift-next">Назовите ID сертификата, ваше имя и телефон администратору при оплате. Сертификат можно передать другому человеку.</p>
+                                <p class="gift-next">Назовите случайный номер сертификата, ваше имя и телефон администратору при оплате. Сертификат можно передать другому человеку.</p>
                             <?php elseif (!$verified): ?>
                                 <h2>Подарок ожидает подтверждения</h2>
                                 <div class="gift-envelope is-closed">
@@ -89,7 +89,7 @@ $crumbs = [
                                     <div class="gift-envelopes">
                                         <?php foreach ($certificates as $certificate): ?>
                                             <div class="gift-envelope-card">
-                                                <span class="gift-envelope-card__number"><?= e((string) ($certificate['serial'] ?? '')) ?></span>
+                                                <span class="gift-envelope-card__number">№ <?= e((string) ($certificate['public_number'] ?? '')) ?></span>
                                                 <div class="gift-envelope is-closed">
                                                     <?php $open = false; require BASE_PATH . '/views/partials/holiday-envelope.php'; ?>
                                                 </div>

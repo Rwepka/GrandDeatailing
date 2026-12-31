@@ -733,17 +733,20 @@ class HolidayPromoService
     }
 
     /**
-     * Списать сертификат в детейлинг-студии: админ вводит только serial, данные
-     * владельца сверяет визуально. Повторное списание невозможно
+     * Списать сертификат в детейлинг-студии по публичному случайному номеру.
+     * Данные владельца админ сверяет визуально. Повторное списание невозможно
      * (UPDATE с условием status).
      *
      * @return array{ok: bool, error?: string, nominal?: float, client_name?: string, redeemed_at?: string}
      */
-    public static function redeemCertificate(string $serial, int $adminUserId): array
+    public static function redeemCertificate(string $publicNumber, int $adminUserId): array
     {
-        $serial = mb_strtoupper(trim($serial));
-        if ($serial === '') {
-            return ['ok' => false, 'error' => 'Укажите ID сертификата.'];
+        $publicNumber = trim($publicNumber);
+        $number = filter_var($publicNumber, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 50],
+        ]);
+        if ($number === false) {
+            return ['ok' => false, 'error' => 'Укажите случайный номер сертификата от 1 до 50.'];
         }
 
         // После даты окончания акции сертификаты недействительны:
@@ -761,15 +764,15 @@ class HolidayPromoService
                 'SELECT hgc.*, hp.client_name, hp.phone, hp.cancelled_at AS participation_cancelled_at
                  FROM holiday_gift_certificates hgc
                  JOIN holiday_participants hp ON hp.id = hgc.participant_id
-                 WHERE hgc.serial = ?
+                 WHERE hgc.public_number = ?
                  FOR UPDATE'
             );
-            $stmt->execute([$serial]);
+            $stmt->execute([$number]);
             $certificate = $stmt->fetch();
 
             if ($certificate === false) {
                 $pdo->rollBack();
-                return ['ok' => false, 'error' => 'Сертификат с таким ID не найден.'];
+                return ['ok' => false, 'error' => 'Сертификат с таким случайным номером не найден.'];
             }
             if (($certificate['status'] ?? '') === 'redeemed') {
                 $pdo->rollBack();
@@ -802,7 +805,7 @@ class HolidayPromoService
                 'holiday.certificate.redeem',
                 'holiday_gift_certificate',
                 (int) $certificate['id'],
-                'serial=' . $serial . ', nominal=' . ($certificate['nominal'] ?? '0')
+                'public_number=' . $number . ', serial=' . ($certificate['serial'] ?? '') . ', nominal=' . ($certificate['nominal'] ?? '0')
             );
             return [
                 'ok' => true,

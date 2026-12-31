@@ -440,7 +440,7 @@ CREATE TABLE holiday_participants (
   COMMENT = 'Участники новогодней акции';
 
 -- ---------------------------------------------------------------------
--- Выданные экземпляры сертификатов (уникальный serial для списания)
+-- Выданные экземпляры: serial внутренний, public_number для клиента и списания
 -- ---------------------------------------------------------------------
 CREATE TABLE holiday_gift_certificates (
     id             INT UNSIGNED     NOT NULL AUTO_INCREMENT,
@@ -448,6 +448,7 @@ CREATE TABLE holiday_gift_certificates (
     certificate_id INT UNSIGNED     NULL,
     nominal        DECIMAL(10, 2)   NOT NULL,
     serial         VARCHAR(20)      NOT NULL,
+    public_number  INT UNSIGNED     NOT NULL,
     status         ENUM('reserved', 'active', 'redeemed', 'expired', 'cancelled') NOT NULL DEFAULT 'reserved',
     redeemed_at    DATETIME         NULL,
     redeemed_by    INT UNSIGNED     NULL,
@@ -456,11 +457,13 @@ CREATE TABLE holiday_gift_certificates (
     created_at     DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_holiday_gift_certificates_serial (serial),
+    UNIQUE KEY uq_holiday_gift_certificates_public_number (public_number),
     KEY idx_holiday_gift_certificates_participant (participant_id),
     KEY idx_hgc_certificate (certificate_id),
     CONSTRAINT fk_hgc_participant FOREIGN KEY (participant_id) REFERENCES holiday_participants (id) ON DELETE CASCADE,
     CONSTRAINT fk_hgc_certificate FOREIGN KEY (certificate_id) REFERENCES holiday_certificates (id) ON DELETE SET NULL,
-    CONSTRAINT fk_hgc_redeemed_by FOREIGN KEY (redeemed_by) REFERENCES users (id) ON DELETE SET NULL
+    CONSTRAINT fk_hgc_redeemed_by FOREIGN KEY (redeemed_by) REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT chk_holiday_gift_public_number CHECK (public_number BETWEEN 1 AND 50)
 ) ENGINE = InnoDB
   DEFAULT CHARACTER SET = utf8mb4
   COLLATE = utf8mb4_unicode_ci

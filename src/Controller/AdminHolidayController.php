@@ -24,16 +24,16 @@ class AdminHolidayController
             $tab = 'settings';
         }
 
-        $lookupSerial = '';
+        $lookupNumber = '';
         $lookupCertificate = null;
         if ($tab === 'redeem') {
-            $lookupSerial = trim((string) ($_GET['serial'] ?? ''));
-            if ($lookupSerial !== '') {
-                $lookupCertificate = HolidayGiftCertificate::findBySerialWithOwner(mb_strtoupper($lookupSerial));
+            $lookupNumber = trim((string) ($_GET['public_number'] ?? ''));
+            if (ctype_digit($lookupNumber)) {
+                $lookupCertificate = HolidayGiftCertificate::findByPublicNumberWithOwner((int) $lookupNumber);
             }
         }
 
-        $this->render($tab, $lookupSerial, $lookupCertificate);
+        $this->render($tab, $lookupNumber, $lookupCertificate);
     }
 
     public function saveSettings(): void
@@ -307,7 +307,7 @@ class AdminHolidayController
         }
 
         $result = HolidayPromoService::redeemCertificate(
-            (string) ($_POST['serial'] ?? ''),
+            (string) ($_POST['public_number'] ?? ''),
             (int) auth()['id']
         );
 
@@ -323,7 +323,7 @@ class AdminHolidayController
         redirect('/admin/holiday?tab=redeem');
     }
 
-    private function render(string $tab, string $lookupSerial = '', ?array $lookupCertificate = null): void
+    private function render(string $tab, string $lookupNumber = '', ?array $lookupCertificate = null): void
     {
         $settings = HolidaySetting::get();
         $participants = HolidayParticipant::allWithUser();
@@ -384,7 +384,7 @@ class AdminHolidayController
             'viewParticipant' => $viewParticipant,
             'viewParticipantCertificates' => $viewParticipantCertificates,
             'redeemedPagination' => $redeemedPagination,
-            'lookupSerial' => $lookupSerial,
+            'lookupNumber' => $lookupNumber,
             'lookupCertificate' => $lookupCertificate,
             'counts' => [
                 'confirmed' => HolidayParticipant::countConfirmed(),

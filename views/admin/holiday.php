@@ -12,7 +12,7 @@
  * @var array<int, array<string, mixed>> $ranges
  * @var array<int, int> $certCounts
  * @var array<string, mixed> $redeemedPagination
- * @var string $lookupSerial
+ * @var string $lookupNumber
  * @var array<string, mixed>|null $lookupCertificate
  * @var array<string, int> $counts
  * @var array{phone: string, password: string}|null $tempPassword
@@ -28,7 +28,7 @@ $certificates = $certificates ?? [];
 $ranges = $ranges ?? [];
 $certCounts = $certCounts ?? [];
 $redeemedPagination = $redeemedPagination ?? ['items' => [], 'total' => 0, 'page' => 1, 'per_page' => 10, 'pages' => 1, 'from' => 0, 'to' => 0];
-$lookupSerial = $lookupSerial ?? '';
+$lookupNumber = $lookupNumber ?? '';
 $lookupCertificate = $lookupCertificate ?? null;
 $counts = $counts ?? [];
 $tempPassword = $tempPassword ?? null;
@@ -240,11 +240,12 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                 <div class="table-responsive admin-cards-wrap">
                     <table class="admin-table admin-table-cards">
                         <caption class="visually-hidden">Сертификаты клиента</caption>
-                        <thead><tr><th>Номер</th><th>Статус</th><th>Номинал</th><th>Показать</th></tr></thead>
+                        <thead><tr><th>Случайный номер</th><th>Внутренний ID</th><th>Статус</th><th>Номинал</th><th>Показать</th></tr></thead>
                         <tbody>
                         <?php foreach ($viewParticipantCertificates as $certificate): ?>
                             <tr>
-                                <td data-label="Номер"><?= e((string) ($certificate['serial'] ?? '')) ?></td>
+                                <td data-label="Случайный номер"><?= e((string) ($certificate['public_number'] ?? '')) ?></td>
+                                <td data-label="Внутренний ID"><?= e((string) ($certificate['serial'] ?? '')) ?></td>
                                 <td data-label="Статус"><?= e((string) ($certificate['status'] ?? '')) ?></td>
                                 <td data-label="Номинал">
                                     <span data-certificate-nominal data-nominal="<?= e(price((float) ($certificate['nominal'] ?? 0), '')) ?>">••••••</span>
@@ -387,12 +388,12 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
 <?php elseif ($tab === 'redeem'): ?>
     <div class="card">
         <h2>Списать сертификат</h2>
-        <p class="holiday-hint">Клиент называет ID сертификата. Введите его — данные владельца отобразятся ниже. Сверьте их с клиентом и подтвердите списание. Списанный сертификат нельзя использовать повторно.</p>
+        <p class="holiday-hint">Клиент называет случайный номер сертификата от 1 до 50. Введите его — данные владельца отобразятся ниже. Сверьте их с клиентом и подтвердите списание. Списанный сертификат нельзя использовать повторно.</p>
         <form method="GET" action="<?= e(url('/admin/holiday')) ?>" class="holiday-redeem-lookup">
             <input type="hidden" name="tab" value="redeem">
             <div class="field-group">
-                <label for="redeem-serial">ID сертификата</label>
-                <input type="text" name="serial" id="redeem-serial" placeholder="NY-000123" value="<?= e($lookupSerial ?? '') ?>" required>
+                <label for="redeem-public-number">Случайный номер сертификата</label>
+                <input type="number" name="public_number" id="redeem-public-number" min="1" max="50" step="1" placeholder="Например, 17" value="<?= e($lookupNumber ?? '') ?>" required>
             </div>
             <div class="form-actions">
                 <button type="submit" class="btn btn-outline">Найти</button>
@@ -401,12 +402,12 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
     </div>
 
     <?php
-    $lookupSerial = $lookupSerial ?? '';
+    $lookupNumber = $lookupNumber ?? '';
     $lookupCertificate = $lookupCertificate ?? null;
     ?>
-    <?php if ($lookupSerial !== ''): ?>
+    <?php if ($lookupNumber !== ''): ?>
         <?php if ($lookupCertificate === null): ?>
-            <div class="form-errors" role="alert">Сертификат с ID «<?= e($lookupSerial) ?>» не найден.</div>
+            <div class="form-errors" role="alert">Сертификат со случайным номером «<?= e($lookupNumber) ?>» не найден.</div>
         <?php else: ?>
             <?php
             $lookupStatus = (string) ($lookupCertificate['status'] ?? 'active');
@@ -416,7 +417,8 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
             $isReserved = $lookupStatus === 'reserved';
             ?>
             <div class="card">
-                <h2>Сертификат <?= e((string) ($lookupCertificate['serial'] ?? '')) ?></h2>
+                <h2>Сертификат № <?= e((string) ($lookupCertificate['public_number'] ?? '')) ?></h2>
+                <p class="holiday-hint">Внутренний ID: <?= e((string) ($lookupCertificate['serial'] ?? '')) ?></p>
                 <div class="holiday-counter">
                     <strong>Номинал: <?= e(price((float) ($lookupCertificate['nominal'] ?? 0), '')) ?></strong>
                     <?php if ($alreadyRedeemed): ?>
@@ -446,9 +448,9 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                 <?php else: ?>
                     <form method="POST" action="<?= e(url('/admin/holiday/certificates/redeem')) ?>" class="inline-form">
                         <?= csrf_field() ?>
-                        <input type="hidden" name="serial" value="<?= e((string) ($lookupCertificate['serial'] ?? '')) ?>">
+                        <input type="hidden" name="public_number" value="<?= e((string) ($lookupCertificate['public_number'] ?? '')) ?>">
                         <div class="form-actions">
-                            <button type="submit" class="btn btn-accent" onclick="return confirm('Списать сертификат <?= e((string) ($lookupCertificate['serial'] ?? '')) ?> на <?= e(price((float) ($lookupCertificate['nominal'] ?? 0), '')) ?>?');">Списать</button>
+                            <button type="submit" class="btn btn-accent" onclick="return confirm('Списать сертификат № <?= e((string) ($lookupCertificate['public_number'] ?? '')) ?> на <?= e(price((float) ($lookupCertificate['nominal'] ?? 0), '')) ?>?');">Списать</button>
                         </div>
                     </form>
                 <?php endif; ?>
@@ -468,7 +470,8 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
             <table class="admin-table admin-table-cards">
                 <thead>
                     <tr>
-                        <th>ID</th>
+                        <th>Случайный номер</th>
+                        <th>Внутренний ID</th>
                         <th>Номинал</th>
                         <th>Владелец</th>
                         <th>Статус</th>
@@ -482,7 +485,8 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
                         $entryCancelled = ($entry['status'] ?? '') === 'cancelled';
                         ?>
                         <tr>
-                            <td data-label="ID"><?= e((string) ($entry['serial'] ?? '')) ?></td>
+                            <td data-label="Случайный номер"><?= e((string) ($entry['public_number'] ?? '')) ?></td>
+                            <td data-label="Внутренний ID"><?= e((string) ($entry['serial'] ?? '')) ?></td>
                             <td data-label="Номинал"><?= e(price((float) ($entry['nominal'] ?? 0), '')) ?></td>
                             <td data-label="Владелец">
                                 <?= e((string) ($entry['client_name'] ?? '')) ?><br>

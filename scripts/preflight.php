@@ -138,7 +138,7 @@ if ($pdo instanceof PDO) {
     if (in_array('holiday_gift_certificates', $tables, true)) {
         try {
             $columns = $pdo->query('SHOW COLUMNS FROM holiday_gift_certificates')->fetchAll(PDO::FETCH_COLUMN);
-            foreach (['participant_id', 'certificate_id', 'serial', 'status', 'cancelled_at'] as $column) {
+            foreach (['participant_id', 'certificate_id', 'serial', 'public_number', 'status', 'cancelled_at'] as $column) {
                 $add('holiday_gift_certificates.' . $column, in_array($column, $columns, true), in_array($column, $columns, true) ? 'есть' : 'нет');
             }
         } catch (Throwable $e) {

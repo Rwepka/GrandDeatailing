@@ -33,13 +33,14 @@ php scripts/build-release.php /path/to/release
 
 Для **существующего** сайта:
 
-Применяйте из `database/migrations/` только ещё не выполненные миграции по порядку номеров, **до заливки файлов**. Актуальный список — в разделе «Миграции для уже развёрнутой базы» в `README.md`; последняя на текущий момент — `016_holiday_certificate_pool_limit.sql`. В phpMyAdmin: выбрать БД → вкладка SQL → вставить содержимое файла → выполнить. Через SSH:
+Применяйте из `database/migrations/` только ещё не выполненные миграции по порядку номеров, **до заливки файлов**. Актуальный список — в разделе «Миграции для уже развёрнутой базы» в `README.md`; последняя на текущий момент — `017_holiday_public_numbers.sql`. В phpMyAdmin: выбрать БД → вкладка SQL → вставить содержимое файла → выполнить. Через SSH:
 
 ```bash
 mysql -u <user> -p <db> < database/migrations/013_service_pricing_type.sql
 mysql -u <user> -p <db> < database/migrations/014_holiday_certificate_reservations.sql
 mysql -u <user> -p <db> < database/migrations/015_holiday_repeat_bookings.sql
 mysql -u <user> -p <db> < database/migrations/016_holiday_certificate_pool_limit.sql
+mysql -u <user> -p <db> < database/migrations/017_holiday_public_numbers.sql
 ```
 
 Проверка:
@@ -53,6 +54,7 @@ SHOW COLUMNS FROM holiday_settings LIKE 'certificate_limit';
 SHOW COLUMNS FROM services LIKE 'pricing_type';
 SHOW COLUMNS FROM holiday_gift_certificates LIKE 'certificate_id';
 SHOW COLUMNS FROM holiday_gift_certificates LIKE 'cancelled_at';
+SHOW COLUMNS FROM holiday_gift_certificates LIKE 'public_number';
 ```
 
 Для **чистой** БД: `database/schema.sql` уже содержит актуальную структуру; `database/seed.sql` — только демо-данные. `database/seed.sql` — только демо-данные (категории, услуги, отзывы), на существующем проде его импортировать не нужно; в релизный архив seed не входит.

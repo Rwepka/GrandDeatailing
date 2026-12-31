@@ -105,6 +105,7 @@ mysql -u <user> -p <db> < database/migrations/013_service_pricing_type.sql
 mysql -u <user> -p <db> < database/migrations/014_holiday_certificate_reservations.sql
 mysql -u <user> -p <db> < database/migrations/015_holiday_repeat_bookings.sql
 mysql -u <user> -p <db> < database/migrations/016_holiday_certificate_pool_limit.sql
+mysql -u <user> -p <db> < database/migrations/017_holiday_public_numbers.sql
 ```
 
 Все миграции идемпотентны (повторный запуск безопасен).
