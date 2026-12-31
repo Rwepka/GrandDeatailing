@@ -237,18 +237,19 @@ $isActive = (int) ($value['is_active'] ?? 0) === 1;
             <?php if (($viewParticipantCertificates ?? []) === []): ?>
                 <p>За этой заявкой пока не закреплены сертификаты.</p>
             <?php else: ?>
-                <div class="table-responsive">
-                    <table class="admin-table">
+                <div class="table-responsive admin-cards-wrap">
+                    <table class="admin-table admin-table-cards">
+                        <caption class="visually-hidden">Сертификаты клиента</caption>
                         <thead><tr><th>Номер</th><th>Статус</th><th>Номинал</th><th>Показать</th></tr></thead>
                         <tbody>
                         <?php foreach ($viewParticipantCertificates as $certificate): ?>
                             <tr>
-                                <td><?= e((string) ($certificate['serial'] ?? '')) ?></td>
-                                <td><?= e((string) ($certificate['status'] ?? '')) ?></td>
-                                <td>
+                                <td data-label="Номер"><?= e((string) ($certificate['serial'] ?? '')) ?></td>
+                                <td data-label="Статус"><?= e((string) ($certificate['status'] ?? '')) ?></td>
+                                <td data-label="Номинал">
                                     <span data-certificate-nominal data-nominal="<?= e(price((float) ($certificate['nominal'] ?? 0), '')) ?>">••••••</span>
                                 </td>
-                                <td>
+                                <td class="actions" data-label="Показать">
                                     <button type="button" class="btn btn-outline btn-icon" data-toggle-nominal aria-label="Показать номинал" aria-pressed="false" title="Показать номинал">
                                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path d="m3 3 18 18"/></svg>
                                     </button>

@@ -407,9 +407,14 @@ document.addEventListener('DOMContentLoaded', () => {
         stopTimer();
         confirmBtn.disabled = true;
     });
+});
 
+// Просмотр номиналов закреплённых сертификатов.
+document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-toggle-nominal]').forEach((button) => {
-        button.addEventListener('click', () => {
+        button.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
             const value = button.closest('tr')?.querySelector('[data-certificate-nominal]');
             if (!value) return;
             const visible = button.getAttribute('aria-pressed') === 'true';
